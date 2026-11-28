@@ -1,0 +1,234 @@
+# Art Lab job kinds with the Voice Lab worker: the six built-in kinds unchanged (copied from
+# jobkinds.toml.example), then speech, voice_convert and sound_effect for workers/voicelab/worker.py
+# (worker class "voice").
+# Copy this file to jobkinds.toml next to artlab.toml; the server reads it at start
+# (artlab-server print-kinds prints the list in use).
+#
+# The three voice kinds say needs_card = true and engine = "voicelab": the card gate stops ComfyUI,
+# starts Voice Lab (voicelab-start in artlab-engine) and hands the card back to ComfyUI for the next
+# picture job. They need artlab-engine with the voicelab verbs (deploy/README.md).
+#
+# Per kind:
+#   id               the kind string stored with every job (lowercase, digits, _ and -)
+#   label            plain words for the page
+#   needs_card       true: the job waits for the graphics card (the card gate) before a worker may take it
+#   engine           which engine holds the card for this kind: "comfyui" (the default when needs_card is
+#                    true) or "voicelab". Never both at once: the gate stops one and starts the other.
+#                    Refused when needs_card is false.
+#   worker_class     which worker type may take it ("comfyui", "tools", later "voice", "reels", ...)
+#   outputs          media types the result files may have ("image/*", "audio/wav", ...)
+#   max_runtime_secs a running job older than this is failed
+#   memory_cap_mb    hint for the worker: keep the job under this much RAM
+#   vram_gb          video memory the job holds on the card, in GB (left out: the whole card, 24). The card
+#                    keeper's policy small_only compares it with its limit. Refused when needs_card is false.
+#   derived          true: the result is an edit of the first input picture (provenance "derived",
+#                    it joins the input's characters); false: a new picture ("generated")
+#   licence          the licence text written for every result (private use at home)
+#   params           the job parameters: name = { type = "...", required = true|false }
+#                    types: string, int, float, bool, list, object, asset (one asset id),
+#                    assets (a list of asset ids). Unknown extra parameters are allowed.
+
+[[kind]]
+id = "face_closeup"
+label = "Face close-up"
+needs_card = true
+worker_class = "comfyui"
+outputs = ["image/*"]
+max_runtime_secs = 1800
+memory_cap_mb = 8192
+vram_gb = 14
+derived = false
+licence = "Made at home with a local model, private use"
+params.template = { type = "string", required = true }
+params.prompt = { type = "string", required = true }
+params.refs = { type = "assets", required = true }
+params.negative = { type = "string" }
+params.seed = { type = "int" }
+params.steps = { type = "int" }
+params.cfg = { type = "float" }
+params.width = { type = "int" }
+params.height = { type = "int" }
+params.character_id = { type = "string" }
+params.step = { type = "string" }
+params.label = { type = "string" }
+params.extra = { type = "object" }
+
+[[kind]]
+id = "text2img"
+label = "Picture from words"
+needs_card = true
+worker_class = "comfyui"
+outputs = ["image/*"]
+max_runtime_secs = 1800
+memory_cap_mb = 8192
+vram_gb = 14
+derived = false
+licence = "Made at home with a local model, private use"
+params.template = { type = "string", required = true }
+params.prompt = { type = "string", required = true }
+params.refs = { type = "assets" }
+params.negative = { type = "string" }
+params.seed = { type = "int" }
+params.steps = { type = "int" }
+params.cfg = { type = "float" }
+params.width = { type = "int" }
+params.height = { type = "int" }
+params.character_id = { type = "string" }
+params.step = { type = "string" }
+params.label = { type = "string" }
+params.extra = { type = "object" }
+
+[[kind]]
+id = "body_view"
+label = "Body sheet view"
+needs_card = true
+worker_class = "comfyui"
+outputs = ["image/*"]
+max_runtime_secs = 1800
+memory_cap_mb = 8192
+vram_gb = 14
+derived = false
+licence = "Made at home with a local model, private use"
+params.template = { type = "string", required = true }
+params.prompt = { type = "string", required = true }
+params.refs = { type = "assets", required = true }
+params.negative = { type = "string" }
+params.seed = { type = "int" }
+params.steps = { type = "int" }
+params.cfg = { type = "float" }
+params.width = { type = "int" }
+params.height = { type = "int" }
+params.character_id = { type = "string" }
+params.step = { type = "string" }
+params.label = { type = "string" }
+params.extra = { type = "object" }
+
+[[kind]]
+id = "pose"
+label = "Pose"
+needs_card = true
+worker_class = "comfyui"
+outputs = ["image/*"]
+max_runtime_secs = 1800
+memory_cap_mb = 8192
+vram_gb = 14
+derived = false
+licence = "Made at home with a local model, private use"
+params.template = { type = "string", required = true }
+params.prompt = { type = "string", required = true }
+params.refs = { type = "assets", required = true }
+params.negative = { type = "string" }
+params.seed = { type = "int" }
+params.steps = { type = "int" }
+params.cfg = { type = "float" }
+params.width = { type = "int" }
+params.height = { type = "int" }
+params.character_id = { type = "string" }
+params.step = { type = "string" }
+params.label = { type = "string" }
+params.extra = { type = "object" }
+
+[[kind]]
+id = "upscale"
+label = "Make bigger"
+needs_card = true
+worker_class = "comfyui"
+outputs = ["image/*"]
+max_runtime_secs = 1800
+memory_cap_mb = 8192
+vram_gb = 14
+derived = true
+licence = "Made at home from an own picture with an upscale model, private use"
+params.template = { type = "string", required = true }
+params.refs = { type = "assets", required = true }
+params.prompt = { type = "string" }
+params.seed = { type = "int" }
+params.character_id = { type = "string" }
+params.extra = { type = "object" }
+
+[[kind]]
+id = "remove_bg"
+label = "Remove background"
+needs_card = false
+worker_class = "tools"
+outputs = ["image/*"]
+max_runtime_secs = 600
+memory_cap_mb = 2048
+derived = true
+licence = "Cut out at home with rembg (MIT) and the IS-Net general-use weights (Apache-2.0), private use"
+params.refs = { type = "assets", required = true }
+params.template = { type = "string" }
+params.prompt = { type = "string" }
+params.seed = { type = "int" }
+params.character_id = { type = "string" }
+params.extra = { type = "object" }
+
+# ---- Voice Lab (port 8190), served by workers/voicelab/worker.py ----
+# Only the user's own voice until consent rows exist: the worker refuses any other `voice`.
+# memory_cap_mb is not the worker's own size (the worker is a thin Python file, about 50 MB). It is
+# the room the call needs on the card side: Voice Lab loads Chatterbox or Seed-VC (about
+# 8 GB) and has no unload, so nothing else heavy runs next to it.
+# max_runtime_secs covers a cold model load plus the work: a caller may wait 15 to 30 minutes
+# for a call, and a song-length conversion runs at about 1.7 times the audio length.
+
+[[kind]]
+id = "speech"
+label = "Speech in my voice"
+needs_card = true
+engine = "voicelab"
+worker_class = "voice"
+outputs = ["audio/*"]
+max_runtime_secs = 900
+memory_cap_mb = 8192
+vram_gb = 8
+derived = false
+licence = "Made at home with Chatterbox (MIT); with polish also Seed-VC (GPL-3.0 code, weights per the upstream README), in the user's own voice, private use"
+params.text = { type = "string", required = true }
+params.lang = { type = "string" }          # a language code, such as en (default en)
+params.polish = { type = "bool" }          # true: convert the speech into the user's voice with Seed-VC
+params.exaggeration = { type = "float" }
+params.cfg_weight = { type = "float" }
+params.temperature = { type = "float" }
+params.voice = { type = "string" }         # only "owner" (or empty) until consent rows exist
+params.seed = { type = "int" }
+params.character_id = { type = "string" }
+
+[[kind]]
+id = "voice_convert"
+label = "Change a voice into mine"
+needs_card = true
+engine = "voicelab"
+worker_class = "voice"
+outputs = ["audio/*"]
+max_runtime_secs = 1800
+memory_cap_mb = 8192
+vram_gb = 8
+derived = true
+licence = "Converted at home with Seed-VC (GPL-3.0 code, weights per the upstream README) into the user's own voice, private use"
+params.refs = { type = "assets", required = true }   # the input audio: the first asset is converted
+params.mode = { type = "string" }          # speech (default) | singing
+params.lang = { type = "string" }          # a language code, such as en
+params.steps = { type = "int" }
+params.pitch = { type = "int" }            # semitones, 12 keeps the original octave
+params.voice = { type = "string" }         # only "owner" (or empty) until consent rows exist
+params.seed = { type = "int" }
+params.character_id = { type = "string" }
+
+[[kind]]
+id = "sound_effect"
+label = "Sound effect from words"
+needs_card = true
+engine = "voicelab"
+worker_class = "voice"
+outputs = ["audio/*"]
+max_runtime_secs = 900
+memory_cap_mb = 6144
+vram_gb = 8
+derived = false
+licence = "Made at home with MMAudio (MIT per the models manifest; weights licence unclear), private use"
+params.prompt = { type = "string", required = true }
+params.seconds = { type = "float" }        # 0.5 to 15 (MMAudio's limit), default 8
+params.steps = { type = "int" }
+params.cfg = { type = "float" }
+params.seed = { type = "int" }
+params.negative = { type = "string" }

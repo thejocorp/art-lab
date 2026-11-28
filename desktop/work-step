@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""work-step: an agent's lane on the Art Lab work board (http://<host>:8642/work.html), on stream at no AI cost.
+  work-step "Art Lab" title "Voice effects"   the lane's heading
+  work-step "Art Lab" color "#D97757"         the lane's colour
+  work-step "Art Lab" plan "a" "b" "c"        a new step list: the first is now, the rest next
+  work-step "Art Lab" now "text"              the step now (the old one is done; a next step with this text moves up)
+  work-step "Art Lab" done                    the step now is done, the first next one starts
+  work-step "Art Lab" add "text"              one more next step
+  work-step "Art Lab" clear                   the lane leaves the board
+"""
+import json, os, re, sys, tempfile, time
+
+DIR = os.environ.get('ARTLAB_WORK_DIR', os.path.expanduser('~/.config/artlab/live/work'))
+
+
+def step(agent, verb, args, now=None):
+    now = int(now or time.time())
+    slug = re.sub(r'[^a-z0-9]+', '-', agent.lower()).strip('-') or 'agent'
+    path = os.path.join(DIR, slug + '.json')
+    if verb == 'clear':
+        if os.path.exists(path):
+            os.remove(path)
+        return None
+    try:
+        with open(path) as f:
+            w = json.load(f)
+    except (OSError, ValueError):
+        w = {'agent': agent, 'title': '', 'steps': []}
+    steps, text = w['steps'], ' '.join(args)
+
+    def finish():
+        for s in steps:
+            if s['state'] == 'now':
+                s['state'] = 'done'
+
+    def start(i):
+        steps[i].update(state='now', since=now)
+
+    if verb == 'title':
+        w['title'] = text
+    elif verb == 'color':
+        w['color'] = text
+    elif verb == 'plan':
+        steps[:] = [{'text': t, 'state': 'next'} for t in args]
+        if steps:
+            start(0)
+    elif verb == 'now' and any(s['state'] == 'now' and s['text'] == text for s in steps):
+        pass  # already the step now: nothing finishes, no copy
+    elif verb == 'now':
+        finish()
+        i = next((i for i, s in enumerate(steps) if s['state'] == 'next' and s['text'] == text), None)
+        if i is None:
+            steps.append({'text': text, 'state': 'next'})
+            i = len(steps) - 1
+        start(i)
+    elif verb == 'done':
+        finish()
+        i = next((i for i, s in enumerate(steps) if s['state'] == 'next'), None)
+        if i is not None:
+            start(i)
+    elif verb == 'add':
+        steps.append({'text': text, 'state': 'next'})
+    else:
+        sys.exit(__doc__)
+    done = [i for i, s in enumerate(steps) if s['state'] == 'done']
+    for i in reversed(done[:-10]):  # the board shows the last 3; keep 10
+        del steps[i]
+    w['updated'] = now
+    os.makedirs(DIR, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=DIR, suffix='.tmp')
+    with os.fdopen(fd, 'w') as f:
+        json.dump(w, f, ensure_ascii=False)
+    os.replace(tmp, path)  # the board never reads half a file
+    return w
+
+
+def selftest():
+    global DIR
+    DIR = tempfile.mkdtemp()
+    step('Art Lab', 'plan', ['a', 'b', 'c'], 100)
+    w = step('Art Lab', 'done', [], 200)
+    assert [s['state'] for s in w['steps']] == ['done', 'now', 'next'] and w['steps'][1]['since'] == 200, w
+    w = step('Art Lab', 'now', ['c'], 300)
+    assert [(s['text'], s['state']) for s in w['steps']] == [('a', 'done'), ('b', 'done'), ('c', 'now')], w
+    w = step('Art Lab', 'now', ['d'], 400)
+    assert w['steps'][-1] == {'text': 'd', 'state': 'now', 'since': 400} and os.path.exists(os.path.join(DIR, 'art-lab.json'))
+    assert step('Art Lab', 'now', ['d'], 500)['steps'] == w['steps']
+    step('Art Lab', 'clear', [])
+    assert not os.listdir(DIR)
+    print('work-step selftest ok')
+
+
+if __name__ == '__main__':
+    if sys.argv[1:] == ['--selftest']:
+        selftest()
+    elif len(sys.argv) < 3:
+        sys.exit(__doc__)
+    else:
+        step(sys.argv[1], sys.argv[2], sys.argv[3:])

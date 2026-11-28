@@ -1,0 +1,27 @@
+{
+  "_artlab": {
+    "name": "sdxl-text2img",
+    "title": "Picture from text (SDXL Juggernaut)",
+    "model": "Juggernaut-XL_v9_RunDiffusionPhoto_v2.safetensors",
+    "defaults": {
+      "steps": 25,
+      "cfg": 5.0,
+      "width": 1024,
+      "height": 1024,
+      "negative": "blurry, text, watermark, low quality",
+      "filename_prefix": "artlab-sdxl"
+    },
+    "placeholders": ["prompt", "negative", "seed", "steps", "cfg", "width", "height", "filename_prefix"],
+    "source": "graph from a plain SDXL generator script"
+  },
+  "ckpt": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "Juggernaut-XL_v9_RunDiffusionPhoto_v2.safetensors"}},
+  "pos": {"class_type": "CLIPTextEncode", "inputs": {"text": "{{prompt}}", "clip": ["ckpt", 1]}},
+  "neg": {"class_type": "CLIPTextEncode", "inputs": {"text": "{{negative}}", "clip": ["ckpt", 1]}},
+  "latent": {"class_type": "EmptyLatentImage", "inputs": {"width": "{{width}}", "height": "{{height}}", "batch_size": 1}},
+  "sampler": {"class_type": "KSampler", "inputs": {
+    "seed": "{{seed}}", "steps": "{{steps}}", "cfg": "{{cfg}}",
+    "sampler_name": "dpmpp_2m", "scheduler": "karras", "denoise": 1.0,
+    "model": ["ckpt", 0], "positive": ["pos", 0], "negative": ["neg", 0], "latent_image": ["latent", 0]}},
+  "decode": {"class_type": "VAEDecode", "inputs": {"samples": ["sampler", 0], "vae": ["ckpt", 2]}},
+  "save": {"class_type": "SaveImage", "inputs": {"filename_prefix": "{{filename_prefix}}", "images": ["decode", 0]}}
+}

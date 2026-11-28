@@ -1,0 +1,62 @@
+{
+ "result_count": 240,
+ "page_count": 80,
+ "page_size": 3,
+ "page": 1,
+ "results": [
+  {
+   "id": "8e895143-7bab-4fc9-8622-7ddb017b8f50",
+   "title": "Lanterns, Xi'an, China",
+   "foreign_landing_url": "https://www.flickr.com/photos/61533954@N00/12132699044",
+   "url": "https://live.staticflickr.com/3811/12132699044_3315b13f06_b.jpg",
+   "creator": "Dimitry B",
+   "creator_url": "https://www.flickr.com/photos/61533954@N00",
+   "license": "by",
+   "license_version": "2.0",
+   "license_url": "https://creativecommons.org/licenses/by/2.0/",
+   "provider": "flickr",
+   "source": "flickr",
+   "attribution": "\"Lanterns, Xi'an, China\" by Dimitry B is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/.",
+   "width": 768,
+   "height": 1024,
+   "thumbnail": "https://api.openverse.org/v1/images/8e895143-7bab-4fc9-8622-7ddb017b8f50/thumb/",
+   "detail_url": "https://api.openverse.org/v1/images/8e895143-7bab-4fc9-8622-7ddb017b8f50/"
+  },
+  {
+   "id": "889ceac0-9839-49cc-aeb9-0d2a5295f489",
+   "title": "Sew News lanterns",
+   "foreign_landing_url": "https://www.flickr.com/photos/61547555@N00/2766033601",
+   "url": "https://live.staticflickr.com/3113/2766033601_33b56da790.jpg",
+   "creator": "merwing✿little dear",
+   "creator_url": "https://www.flickr.com/photos/61547555@N00",
+   "license": "by-nc-nd",
+   "license_version": "2.0",
+   "license_url": "https://creativecommons.org/licenses/by-nc-nd/2.0/",
+   "provider": "flickr",
+   "source": "flickr",
+   "attribution": "\"Sew News lanterns\" by merwing✿little dear is licensed under CC BY-NC-ND 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by-nc-nd/2.0/.",
+   "width": 500,
+   "height": 254,
+   "thumbnail": "https://api.openverse.org/v1/images/889ceac0-9839-49cc-aeb9-0d2a5295f489/thumb/",
+   "detail_url": "https://api.openverse.org/v1/images/889ceac0-9839-49cc-aeb9-0d2a5295f489/"
+  },
+  {
+   "id": "4ab9e5e2-9de9-43b7-8f9b-01c4a49c5908",
+   "title": "It's Lantern City here!",
+   "foreign_landing_url": "https://www.flickr.com/photos/69706441@N03/33263496771",
+   "url": "https://live.staticflickr.com/3888/33263496771_334a5b0b93_b.jpg",
+   "creator": "PiktourUK",
+   "creator_url": "https://www.flickr.com/photos/69706441@N03",
+   "license": "by",
+   "license_version": "2.0",
+   "license_url": "https://creativecommons.org/licenses/by/2.0/",
+   "provider": "flickr",
+   "source": "flickr",
+   "attribution": "\"It's Lantern City here!\" by PiktourUK is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/.",
+   "width": 1024,
+   "height": 610,
+   "thumbnail": "https://api.openverse.org/v1/images/4ab9e5e2-9de9-43b7-8f9b-01c4a49c5908/thumb/",
+   "detail_url": "https://api.openverse.org/v1/images/4ab9e5e2-9de9-43b7-8f9b-01c4a49c5908/"
+  }
+ ]
+}

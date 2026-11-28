@@ -1,0 +1,13 @@
+target/
+*.log
+.env
+*.key
+/data/
+/target
+*.db
+*.db-*
+data/
+__pycache__/
+*.pyc
+PASSWORD.txt
+artlab.toml

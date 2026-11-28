@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Work board</title>
+<!-- The steps the AI agents work on, for the stream. Each agent writes its lane with work-step; this
+     page only reads /api/live/work every 3 s, so showing it costs no AI usage. -->
+<style>
+@font-face { font-family: "Inter"; src: url("fonts/Inter-latin.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "JetBrains Mono"; src: url("fonts/JetBrainsMono-latin.woff2") format("woff2"); font-weight: 100 800; }
+:root { --bg-0: #05070f; --text: #eef1f8; --text-2: #b7bfd2; --muted: #7f889f;
+  --edge: rgba(255,255,255,.10); --rim: rgba(255,255,255,.22); --glass: rgba(255,255,255,.045); --done: #3ddc97; --live: #ff4d5e; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: radial-gradient(1200px 700px at 80% -10%, #1a2550 0%, transparent 60%), radial-gradient(900px 600px at -10% 110%, #2a1636 0%, transparent 55%), var(--bg-0);
+  color: var(--text); font: 400 18px/1.4 "Inter", system-ui, sans-serif; overflow: hidden; }
+main { height: 100%; padding: 28px 32px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 24px; }
+.lane { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 22px 24px; border-radius: 16px; background: var(--glass);
+  box-shadow: inset 0 1px 0 var(--rim), 0 20px 60px rgba(0,0,0,.35); overflow: hidden; }
+.lane::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--c, #7f8cff); }
+.who { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font: 600 12px/1 "JetBrains Mono", monospace; letter-spacing: .16em; text-transform: uppercase; color: var(--c, #7f8cff); }
+.who time { color: var(--muted); letter-spacing: .06em; font-weight: 500; text-transform: none; }
+h1 { margin: 12px 0 18px; font-size: 26px; font-weight: 500; letter-spacing: -.015em; line-height: 1.2; }
+ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; align-content: start; }
+li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 12px; align-items: start; font-size: 17px; color: var(--text-2); }
+li i { position: relative; width: 14px; height: 14px; margin-top: 4px; border-radius: 50%; border: 1.5px solid var(--muted); }
+li small { font: 500 12px/1.9 "JetBrains Mono", monospace; color: var(--muted); }
+li.done { color: var(--muted); }
+li.done i { border: 0; background: var(--done); }
+li.done i::after { content: ""; position: absolute; left: 5px; top: 2px; width: 3px; height: 7px; border: solid var(--bg-0); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+li.now { color: var(--text); font-size: 20px; font-weight: 500; padding: 12px 14px; margin: 4px -14px; border-radius: 12px; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px var(--edge); }
+li.now i { border: 0; background: var(--live); animation: pulse 1.6s ease-out infinite; }
+li.now small { color: var(--live); }
+@keyframes pulse { from { box-shadow: 0 0 0 0 rgba(255,77,94,.6); } to { box-shadow: 0 0 0 10px rgba(255,77,94,0); } }
+@media (prefers-reduced-motion: reduce) { li.now i { animation: none; } }
+.empty { margin: auto; color: var(--muted); font-size: 18px; }
+/* a narrow column (the VM stage gives it ~420 px): lanes stack, fewer and smaller lines */
+@media (max-width: 700px) {
+  main { grid-auto-flow: row; grid-auto-rows: minmax(0, auto); align-content: start; padding: 14px; gap: 12px; }
+  .lane { padding: 14px 16px; border-radius: 12px; }
+  h1 { margin: 8px 0 10px; font-size: 18px; }
+  ol { gap: 6px; }
+  li { grid-template-columns: 16px minmax(0, 1fr) auto; gap: 8px; font-size: 14px; }
+  li i { width: 12px; height: 12px; margin-top: 3px; }
+  li.done i::after { left: 4px; top: 1px; height: 6px; }
+  li.now { font-size: 15px; padding: 8px 10px; margin: 2px -10px; border-radius: 9px; }
+  .who { font-size: 10px; }
+}
+</style>
+</head>
+<body>
+<main id="board"><p class="empty">No work on the board yet.</p></main>
+<script>
+const board = document.getElementById('board');
+const el = (t, cls, text) => { const e = document.createElement(t); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const ago = s => { const m = Math.max(0, Math.round((Date.now() / 1000 - s) / 60)); return m < 1 ? 'just now' : m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; };
+function lane(w) {
+  const l = el('section', 'lane');
+  if (/^#[0-9a-f]{6}$/i.test(w.color || '')) l.style.setProperty('--c', w.color);
+  const who = el('div', 'who', w.agent || '');
+  who.append(el('time', '', w.updated ? 'updated ' + ago(w.updated) : ''));
+  const steps = w.steps || [];
+  // it has to fit a 720 px stream picture: the last 3 done, the one now, the next 5 (2 and 3 in a narrow column)
+  const narrow = innerWidth <= 700;
+  const done = steps.filter(s => s.state === 'done').slice(narrow ? -2 : -3), now = steps.filter(s => s.state === 'now'), next = steps.filter(s => s.state === 'next').slice(0, narrow ? 3 : 5);
+  const ol = el('ol');
+  for (const s of [...done, ...now, ...next]) {
+    const li = el('li', s.state);
+    li.append(el('i'), el('span', '', s.text), el('small', '', s.state === 'now' && s.since ? ago(s.since) : ''));
+    ol.append(li);
+  }
+  l.append(who, el('h1', '', w.title || ''), ol);
+  return l;
+}
+let build = null;
+async function tick() {
+  try {
+    const r = await fetch('/api/live/work', { cache: 'no-store' });
+    // a new server build (a deploy) brings a new page too: reload in place, no window opens
+    const b = r.headers.get('x-artlab-build');
+    if (b && build && b !== build) return location.reload();
+    build = b || build;
+    const lanes = r.ok ? await r.json() : [];
+    board.replaceChildren(...(lanes.length ? lanes.map(lane) : [el('p', 'empty', 'No work on the board yet.')]));
+  } catch { /* the next tick tries again */ }
+}
+tick(); setInterval(tick, 3000);
+</script>
+</body>
+</html>

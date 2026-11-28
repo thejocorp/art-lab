@@ -1,0 +1,15 @@
+#!/bin/sh
+# Starts the Art Lab server as user artlab in a transient unit (nothing enabled, no boot start).
+# Run as root: /usr/local/sbin/run-artlab (the artlab user may run it through sudo). Stop: systemctl stop artlab
+set -e
+DIR=/home/artlab/artlab
+if systemctl is-active --quiet artlab.service; then
+  echo "artlab is already running (http://127.0.0.1:8642)"; exit 0
+fi
+systemd-run --unit artlab --collect --uid=artlab --gid=artlab \
+  --description="Art Lab server" \
+  -p MemoryMax=512M -p WorkingDirectory=$DIR \
+  -p StandardOutput=append:/var/log/artlab/artlab.log -p StandardError=append:/var/log/artlab/artlab.log \
+  -E RUST_LOG=info,sqlx=warn -E HOME=/home/artlab \
+  "$DIR/artlab-server" --config "$DIR/artlab.toml"
+echo "started: http://127.0.0.1:8642  log: /var/log/artlab/artlab.log"

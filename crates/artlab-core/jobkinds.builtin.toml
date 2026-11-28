@@ -1,0 +1,157 @@
+# Art Lab job kinds: the built-in list, exactly the six kinds the app had before M3.
+# Copy this file to jobkinds.toml next to artlab.toml to add or change kinds; the
+# server reads it at start (artlab-server print-kinds prints the list in use).
+#
+# Per kind:
+#   id               the kind string stored with every job (lowercase, digits, _ and -)
+#   label            plain words for the page
+#   needs_card       true: the job waits for the graphics card (the card gate) before a worker may take it
+#   engine           which engine holds the card: "comfyui" (the default when needs_card is true) or "voicelab".
+#                    Refused when needs_card is false.
+#   worker_class     which worker type may take it ("comfyui", "tools", later "voice", "reels", ...)
+#   outputs          media types the result files may have ("image/*", "audio/wav", ...)
+#   max_runtime_secs a running job older than this is failed
+#   memory_cap_mb    hint for the worker: keep the job under this much RAM
+#   vram_gb          video memory the job holds on the card, in GB (left out: the whole card, 24). The card
+#                    keeper's policy small_only compares it with its limit. Refused when needs_card is false.
+#   derived          true: the result is an edit of the first input picture (provenance "derived",
+#                    it joins the input's characters); false: a new picture ("generated")
+#   licence          the licence text written for every result (private use at home)
+#   params           the job parameters: name = { type = "...", required = true|false }
+#                    types: string, int, float, bool, list, object, asset (one asset id),
+#                    assets (a list of asset ids). Unknown extra parameters are allowed.
+
+[[kind]]
+id = "face_closeup"
+label = "Face close-up"
+needs_card = true
+worker_class = "comfyui"
+outputs = ["image/*"]
+max_runtime_secs = 1800
+memory_cap_mb = 8192
+vram_gb = 14
+derived = false
+licence = "Made at home with a local model, private use"
+params.template = { type = "string", required = true }
+params.prompt = { type = "string", required = true }
+params.refs = { type = "assets", required = true }
+params.negative = { type = "string" }
+params.seed = { type = "int" }
+params.steps = { type = "int" }
+params.cfg = { type = "float" }
+params.width = { type = "int" }
+params.height = { type = "int" }
+params.character_id = { type = "string" }
+params.step = { type = "string" }
+params.label = { type = "string" }
+params.extra = { type = "object" }
+
+[[kind]]
+id = "text2img"
+label = "Picture from words"
+needs_card = true
+worker_class = "comfyui"
+outputs = ["image/*"]
+max_runtime_secs = 1800
+memory_cap_mb = 8192
+vram_gb = 14
+derived = false
+licence = "Made at home with a local model, private use"
+params.template = { type = "string", required = true }
+params.prompt = { type = "string", required = true }
+params.refs = { type = "assets" }
+params.negative = { type = "string" }
+params.seed = { type = "int" }
+params.steps = { type = "int" }
+params.cfg = { type = "float" }
+params.width = { type = "int" }
+params.height = { type = "int" }
+params.character_id = { type = "string" }
+params.step = { type = "string" }
+params.label = { type = "string" }
+params.extra = { type = "object" }
+
+[[kind]]
+id = "body_view"
+label = "Body sheet view"
+needs_card = true
+worker_class = "comfyui"
+outputs = ["image/*"]
+max_runtime_secs = 1800
+memory_cap_mb = 8192
+vram_gb = 14
+derived = false
+licence = "Made at home with a local model, private use"
+params.template = { type = "string", required = true }
+params.prompt = { type = "string", required = true }
+params.refs = { type = "assets", required = true }
+params.negative = { type = "string" }
+params.seed = { type = "int" }
+params.steps = { type = "int" }
+params.cfg = { type = "float" }
+params.width = { type = "int" }
+params.height = { type = "int" }
+params.character_id = { type = "string" }
+params.step = { type = "string" }
+params.label = { type = "string" }
+params.extra = { type = "object" }
+
+[[kind]]
+id = "pose"
+label = "Pose"
+needs_card = true
+worker_class = "comfyui"
+outputs = ["image/*"]
+max_runtime_secs = 1800
+memory_cap_mb = 8192
+vram_gb = 14
+derived = false
+licence = "Made at home with a local model, private use"
+params.template = { type = "string", required = true }
+params.prompt = { type = "string", required = true }
+params.refs = { type = "assets", required = true }
+params.negative = { type = "string" }
+params.seed = { type = "int" }
+params.steps = { type = "int" }
+params.cfg = { type = "float" }
+params.width = { type = "int" }
+params.height = { type = "int" }
+params.character_id = { type = "string" }
+params.step = { type = "string" }
+params.label = { type = "string" }
+params.extra = { type = "object" }
+
+[[kind]]
+id = "upscale"
+label = "Make bigger"
+needs_card = true
+worker_class = "comfyui"
+outputs = ["image/*"]
+max_runtime_secs = 1800
+memory_cap_mb = 8192
+vram_gb = 14
+derived = true
+licence = "Made at home from an own picture with an upscale model, private use"
+params.template = { type = "string", required = true }
+params.refs = { type = "assets", required = true }
+params.prompt = { type = "string" }
+params.seed = { type = "int" }
+params.character_id = { type = "string" }
+params.extra = { type = "object" }
+
+[[kind]]
+id = "remove_bg"
+label = "Remove background"
+needs_card = false
+worker_class = "tools"
+outputs = ["image/*"]
+max_runtime_secs = 600
+memory_cap_mb = 2048
+derived = true
+licence = "Cut out at home with rembg (MIT) and the IS-Net general-use weights (Apache-2.0), private use"
+params.refs = { type = "assets", required = true }
+params.template = { type = "string" }
+params.prompt = { type = "string" }
+params.seed = { type = "int" }
+params.character_id = { type = "string" }
+params.extra = { type = "object" }

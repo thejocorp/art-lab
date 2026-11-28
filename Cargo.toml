@@ -1,0 +1,60 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/artlab-core",
+  "crates/artlab-db",
+  "crates/artlab-card",
+  "crates/artlab-server",
+  "crates/adapter-comfyui",
+  "crates/adapter-llamacpp",
+  "crates/adapter-voicelab",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+rust-version = "1.85"
+
+[workspace.dependencies]
+artlab-core = { path = "crates/artlab-core" }
+artlab-db = { path = "crates/artlab-db" }
+artlab-card = { path = "crates/artlab-card" }
+adapter-comfyui = { path = "crates/adapter-comfyui" }
+adapter-llamacpp = { path = "crates/adapter-llamacpp" }
+adapter-voicelab = { path = "crates/adapter-voicelab" }
+
+anyhow = "1"
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "fs", "process", "net", "io-util", "signal"] }
+tokio-stream = { version = "0.1", features = ["sync"] }
+futures-util = "0.3"
+async-trait = "0.1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+axum = { version = "0.8", features = ["ws", "multipart"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "multipart"] }
+tokio-tungstenite = { version = "0.27", default-features = false, features = ["connect", "rustls-tls-webpki-roots"] }
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "macros"] }
+blake3 = "1"
+uuid = { version = "1", features = ["v4"] }
+rand = "0.9"
+argon2 = "0.5"
+toml = "0.9"
+rust-embed = "8"
+mime_guess = "2"
+imagesize = "0.14"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
+webp = "0.3"
+url = "2"
+tempfile = "3"
+sha2 = "0.10"
+base64 = "0.22"
+
+[profile.release]
+opt-level = 2
+codegen-units = 4
+lto = "thin"
+strip = true

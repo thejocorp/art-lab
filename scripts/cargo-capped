@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Capped cargo for Art Lab, for a PC that games and streams while it builds:
+# one build at a time across all worktrees (flock), 4G RAM, no swap, 2 jobs.
+# Usage: scripts/cargo-capped test --workspace
+#
+# All worktrees share one target dir (set ARTLAB_TARGET_DIR). Cargo decides "fresh" by file times, not by
+# worktree, so a crate built from another worktree can be reused by mistake. When the last build came from another worktree, this worktree's
+# crates are touched first, so cargo rebuilds them from these sources (dependencies stay cached).
+set -euo pipefail
+export CARGO_BUILD_JOBS=2
+here=$(cd "$(dirname "$0")/.." && pwd)
+export CARGO_TARGET_DIR="${ARTLAB_TARGET_DIR:-$here/target}"
+mkdir -p "$CARGO_TARGET_DIR"
+exec flock "$CARGO_TARGET_DIR/.artlab-cargo.lock" bash -c '
+  set -euo pipefail
+  stamp="$CARGO_TARGET_DIR/.last-worktree"
+  if [ "$(cat "$stamp" 2>/dev/null)" != "$1" ]; then
+    find "$1/crates" -type f -exec touch {} +
+  fi
+  printf "%s\n" "$1" > "$stamp"
+  shift
+  exec systemd-run --user --scope --quiet -p MemoryMax=4G -p MemorySwapMax=0 cargo "$@"
+' cargo-capped "$here" "$@"

@@ -1,0 +1,17 @@
+[package]
+name = "artlab-card"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+# File::try_lock (flock) is in std since 1.89
+rust-version = "1.89"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

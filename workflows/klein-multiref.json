@@ -1,0 +1,407 @@
+{
+ "_artlab": {
+  "name": "klein-multiref",
+  "title": "Face close-up from references (FLUX.2 klein 4B)",
+  "model": "flux-2-klein-4b-fp8.safetensors",
+  "defaults": {
+   "steps": 4,
+   "cfg": 1.0,
+   "width": 1024,
+   "height": 1024,
+   "megapixels": 1.0,
+   "filename_prefix": "artlab-klein"
+  },
+  "placeholders": [
+   "prompt",
+   "seed",
+   "steps",
+   "cfg",
+   "width",
+   "height",
+   "megapixels",
+   "filename_prefix",
+   "refs"
+  ],
+  "refs": {
+   "prefix": "ref",
+   "max": 4,
+   "rewire": [
+    [
+     "guider",
+     "positive",
+     "ref{n}_pos",
+     0
+    ],
+    [
+     "guider",
+     "negative",
+     "ref{n}_neg",
+     0
+    ]
+   ]
+  },
+  "source": "Comfy-Org/workflow_templates image_flux2_klein_image_edit_4b_distilled.json, flattened; every node class and input checked against GET /object_info of ComfyUI 0.43.2"
+ },
+ "unet": {
+  "class_type": "UNETLoader",
+  "inputs": {
+   "unet_name": "flux-2-klein-4b-fp8.safetensors",
+   "weight_dtype": "default"
+  }
+ },
+ "clip": {
+  "class_type": "CLIPLoader",
+  "inputs": {
+   "clip_name": "qwen_3_4b.safetensors",
+   "type": "flux2",
+   "device": "default"
+  }
+ },
+ "vae": {
+  "class_type": "VAELoader",
+  "inputs": {
+   "vae_name": "flux2-vae.safetensors"
+  }
+ },
+ "text": {
+  "class_type": "CLIPTextEncode",
+  "inputs": {
+   "text": "{{prompt}}",
+   "clip": [
+    "clip",
+    0
+   ]
+  }
+ },
+ "zero": {
+  "class_type": "ConditioningZeroOut",
+  "inputs": {
+   "conditioning": [
+    "text",
+    0
+   ]
+  }
+ },
+ "latent": {
+  "class_type": "EmptyFlux2LatentImage",
+  "inputs": {
+   "width": "{{width}}",
+   "height": "{{height}}",
+   "batch_size": 1
+  }
+ },
+ "sigmas": {
+  "class_type": "Flux2Scheduler",
+  "inputs": {
+   "steps": "{{steps}}",
+   "width": "{{width}}",
+   "height": "{{height}}"
+  }
+ },
+ "sampler": {
+  "class_type": "KSamplerSelect",
+  "inputs": {
+   "sampler_name": "euler"
+  }
+ },
+ "noise": {
+  "class_type": "RandomNoise",
+  "inputs": {
+   "noise_seed": "{{seed}}"
+  }
+ },
+ "guider": {
+  "class_type": "CFGGuider",
+  "inputs": {
+   "cfg": "{{cfg}}",
+   "model": [
+    "unet",
+    0
+   ],
+   "positive": [
+    "ref4_pos",
+    0
+   ],
+   "negative": [
+    "ref4_neg",
+    0
+   ]
+  }
+ },
+ "run": {
+  "class_type": "SamplerCustomAdvanced",
+  "inputs": {
+   "noise": [
+    "noise",
+    0
+   ],
+   "guider": [
+    "guider",
+    0
+   ],
+   "sampler": [
+    "sampler",
+    0
+   ],
+   "sigmas": [
+    "sigmas",
+    0
+   ],
+   "latent_image": [
+    "latent",
+    0
+   ]
+  }
+ },
+ "decode": {
+  "class_type": "VAEDecode",
+  "inputs": {
+   "samples": [
+    "run",
+    0
+   ],
+   "vae": [
+    "vae",
+    0
+   ]
+  }
+ },
+ "save": {
+  "class_type": "SaveImage",
+  "inputs": {
+   "filename_prefix": "{{filename_prefix}}",
+   "images": [
+    "decode",
+    0
+   ]
+  }
+ },
+ "ref1_load": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": "{{ref1}}"
+  }
+ },
+ "ref1_scale": {
+  "class_type": "ImageScaleToTotalPixels",
+  "inputs": {
+   "image": [
+    "ref1_load",
+    0
+   ],
+   "upscale_method": "nearest-exact",
+   "megapixels": "{{megapixels}}",
+   "resolution_steps": 1
+  }
+ },
+ "ref1_encode": {
+  "class_type": "VAEEncode",
+  "inputs": {
+   "pixels": [
+    "ref1_scale",
+    0
+   ],
+   "vae": [
+    "vae",
+    0
+   ]
+  }
+ },
+ "ref1_pos": {
+  "class_type": "ReferenceLatent",
+  "inputs": {
+   "conditioning": [
+    "text",
+    0
+   ],
+   "latent": [
+    "ref1_encode",
+    0
+   ]
+  }
+ },
+ "ref1_neg": {
+  "class_type": "ReferenceLatent",
+  "inputs": {
+   "conditioning": [
+    "zero",
+    0
+   ],
+   "latent": [
+    "ref1_encode",
+    0
+   ]
+  }
+ },
+ "ref2_load": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": "{{ref2}}"
+  }
+ },
+ "ref2_scale": {
+  "class_type": "ImageScaleToTotalPixels",
+  "inputs": {
+   "image": [
+    "ref2_load",
+    0
+   ],
+   "upscale_method": "nearest-exact",
+   "megapixels": "{{megapixels}}",
+   "resolution_steps": 1
+  }
+ },
+ "ref2_encode": {
+  "class_type": "VAEEncode",
+  "inputs": {
+   "pixels": [
+    "ref2_scale",
+    0
+   ],
+   "vae": [
+    "vae",
+    0
+   ]
+  }
+ },
+ "ref2_pos": {
+  "class_type": "ReferenceLatent",
+  "inputs": {
+   "conditioning": [
+    "ref1_pos",
+    0
+   ],
+   "latent": [
+    "ref2_encode",
+    0
+   ]
+  }
+ },
+ "ref2_neg": {
+  "class_type": "ReferenceLatent",
+  "inputs": {
+   "conditioning": [
+    "ref1_neg",
+    0
+   ],
+   "latent": [
+    "ref2_encode",
+    0
+   ]
+  }
+ },
+ "ref3_load": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": "{{ref3}}"
+  }
+ },
+ "ref3_scale": {
+  "class_type": "ImageScaleToTotalPixels",
+  "inputs": {
+   "image": [
+    "ref3_load",
+    0
+   ],
+   "upscale_method": "nearest-exact",
+   "megapixels": "{{megapixels}}",
+   "resolution_steps": 1
+  }
+ },
+ "ref3_encode": {
+  "class_type": "VAEEncode",
+  "inputs": {
+   "pixels": [
+    "ref3_scale",
+    0
+   ],
+   "vae": [
+    "vae",
+    0
+   ]
+  }
+ },
+ "ref3_pos": {
+  "class_type": "ReferenceLatent",
+  "inputs": {
+   "conditioning": [
+    "ref2_pos",
+    0
+   ],
+   "latent": [
+    "ref3_encode",
+    0
+   ]
+  }
+ },
+ "ref3_neg": {
+  "class_type": "ReferenceLatent",
+  "inputs": {
+   "conditioning": [
+    "ref2_neg",
+    0
+   ],
+   "latent": [
+    "ref3_encode",
+    0
+   ]
+  }
+ },
+ "ref4_load": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": "{{ref4}}"
+  }
+ },
+ "ref4_scale": {
+  "class_type": "ImageScaleToTotalPixels",
+  "inputs": {
+   "image": [
+    "ref4_load",
+    0
+   ],
+   "upscale_method": "nearest-exact",
+   "megapixels": "{{megapixels}}",
+   "resolution_steps": 1
+  }
+ },
+ "ref4_encode": {
+  "class_type": "VAEEncode",
+  "inputs": {
+   "pixels": [
+    "ref4_scale",
+    0
+   ],
+   "vae": [
+    "vae",
+    0
+   ]
+  }
+ },
+ "ref4_pos": {
+  "class_type": "ReferenceLatent",
+  "inputs": {
+   "conditioning": [
+    "ref3_pos",
+    0
+   ],
+   "latent": [
+    "ref4_encode",
+    0
+   ]
+  }
+ },
+ "ref4_neg": {
+  "class_type": "ReferenceLatent",
+  "inputs": {
+   "conditioning": [
+    "ref3_neg",
+    0
+   ],
+   "latent": [
+    "ref4_encode",
+    0
+   ]
+  }
+ }
+}

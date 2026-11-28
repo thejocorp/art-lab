@@ -1,0 +1,70 @@
+#!/bin/sh
+# Art Lab engine helper. Runs as root through sudo for the artlab user.
+# Exactly these verbs, no other arguments are read:
+#   heretic-status | heretic-stop | heretic-start | comfy-status | comfy-start | comfy-stop | comfy-addr |
+#   voicelab-status | voicelab-start | voicelab-stop | rembg
+# comfy-*, voicelab-*: ComfyUI (port 8188) and Voice Lab (port 8190) run as transient systemd units, on this PC or,
+# when CT is set, inside that Proxmox container. Voice Lab has no unload route: stopping the unit is how it lets go of the card.
+# rembg: a PNG on stdin, the cut-out PNG on stdout (CPU, /opt/artlab/rembg-venv).
+# Install: /usr/local/sbin/artlab-engine, mode 0755, owner root.
+set -u
+CT="${ARTLAB_CT:-}"  # empty: the engines run on this PC; a Proxmox container id (such as 100): they run inside it
+in_ct() { if [ -n "$CT" ]; then pct exec "$CT" -- "$@"; else "$@"; fi; }
+# A container may not start at boot, so the verbs that need it start it first.
+ensure_ct() {
+  [ -n "$CT" ] || return 0
+  pct status "$CT" | grep -q running && return 0
+  pct start "$CT" || return 1
+  i=0
+  while [ $i -lt 30 ]; do pct exec "$CT" -- true 2>/dev/null && return 0; sleep 1; i=$((i+1)); done
+  echo "container $CT did not come up" >&2; return 1
+}
+case "${1:-}" in
+  heretic-status)
+    # Heretic sits behind heretic-gate (port 8080). Prints: running (model loaded),
+    # asleep (gate up, model loads on the first request) or gate-down.
+    # Art Lab itself asks the gate over HTTP; this verb is for people and scripts.
+    gate=$(curl -fs --max-time 3 http://127.0.0.1:8080/gate/status 2>/dev/null) || { echo gate-down; exit 0; }
+    case "$gate" in
+      *'"loaded": true'*) echo running ;;
+      *) echo asleep ;;
+    esac ;;
+  heretic-stop)
+    exec /usr/local/sbin/stop-ai ;;  # your own scripts for a local chat model (docs/SETUP.md), not part of this repo
+  heretic-start)
+    exec /usr/local/sbin/run-heretic ;;
+  comfy-status)
+    if in_ct systemctl is-active --quiet comfyui.service; then echo running; else echo stopped; fi ;;
+  comfy-start)
+    ensure_ct || exit 1
+    if in_ct systemctl is-active --quiet comfyui.service; then echo "already running"; exit 0; fi
+    in_ct systemd-run --unit comfyui --collect \
+      -p StandardOutput=append:/opt/artlab/logs/comfyui.log \
+      -p StandardError=append:/opt/artlab/logs/comfyui.log \
+      /opt/artlab/start-comfyui.sh ;;
+  comfy-stop)
+    in_ct systemctl stop comfyui.service 2>/dev/null; echo stopped ;;
+  comfy-addr)
+    [ -n "$CT" ] || { echo 127.0.0.1:8188; exit 0; }
+    ip=$(in_ct hostname -I | awk '{print $1}')
+    [ -n "$ip" ] || { echo "no address" >&2; exit 1; }
+    echo "$ip:8188" ;;
+  voicelab-status)
+    if in_ct systemctl is-active --quiet voicelab.service; then echo running; else echo stopped; fi ;;
+  voicelab-start)
+    ensure_ct || exit 1
+    if in_ct systemctl is-active --quiet voicelab.service; then echo "already running"; exit 0; fi
+    in_ct systemd-run --unit voicelab --collect \
+      -p StandardOutput=append:/opt/voicelab/serve.log \
+      -p StandardError=append:/opt/voicelab/serve.log \
+      /opt/voicelab/venv/bin/python /opt/voicelab/serve.py ;;
+  voicelab-stop)
+    in_ct systemctl stop voicelab.service 2>/dev/null; echo stopped ;;
+  rembg)
+    ensure_ct || exit 1
+    in_ct env U2NET_HOME=/opt/artlab/rembg-models \
+      /opt/artlab/rembg-venv/bin/rembg i -m isnet-general-use ;;
+  *)
+    echo "usage: artlab-engine heretic-status|heretic-stop|heretic-start|comfy-status|comfy-start|comfy-stop|comfy-addr|voicelab-status|voicelab-start|voicelab-stop|rembg" >&2
+    exit 2 ;;
+esac

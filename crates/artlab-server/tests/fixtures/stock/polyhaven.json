@@ -1,0 +1,95 @@
+{
+ "search_response": {
+  "query": "lantern",
+  "type": "all",
+  "total": 1085,
+  "results": [
+   {
+    "slug": "Lantern_01",
+    "score": 0.7227
+   },
+   {
+    "slug": "lantern_chandelier_01",
+    "score": 0.6418
+   },
+   {
+    "slug": "wooden_lantern_01",
+    "score": 0.6413
+   }
+  ]
+ },
+ "info_per_slug": [
+  {
+   "slug": "Lantern_01",
+   "name": "Lantern 01",
+   "type": 2,
+   "authors": {
+    "Rajil Jose Macatangay": "All"
+   },
+   "categories": [
+    "props",
+    "lighting"
+   ],
+   "tags": [
+    "prop",
+    "metal",
+    "glass",
+    "lantern",
+    "antique"
+   ],
+   "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/Lantern_01.png?width=256&height=256&format=webp&v=0b1827f5",
+   "max_resolution": [
+    4096,
+    4096
+   ]
+  },
+  {
+   "slug": "lantern_chandelier_01",
+   "name": "Lantern Chandelier 01",
+   "type": 2,
+   "authors": {
+    "Kirill Sannikov": "All"
+   },
+   "categories": [
+    "lighting"
+   ],
+   "tags": [
+    "lighting",
+    "old",
+    "victorian",
+    "metal",
+    "antique"
+   ],
+   "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/lantern_chandelier_01.png?width=256&height=256&format=webp&v=316ffada",
+   "max_resolution": [
+    8192,
+    8192
+   ]
+  },
+  {
+   "slug": "wooden_lantern_01",
+   "name": "Wooden Lantern 01",
+   "type": 2,
+   "authors": {
+    "James Ray Cock": "All"
+   },
+   "categories": [
+    "props",
+    "lighting",
+    "collection: smugglers_cove"
+   ],
+   "tags": [
+    "lantern",
+    "wooden",
+    "wood",
+    "old",
+    "worn"
+   ],
+   "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/wooden_lantern_01.png?width=256&height=256&format=webp&v=ddb2c1b6",
+   "max_resolution": [
+    8192,
+    8192
+   ]
+  }
+ ]
+}

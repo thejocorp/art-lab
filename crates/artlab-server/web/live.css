@@ -1,0 +1,317 @@
+/* The Live room in the Bench look: the tokens, type and fields of app.css, sizes in rem like the other rooms.
+   The board is the one framed object. Rules stay under .live-room. */
+.live-room { display: grid; gap: var(--s-5); max-width: 90rem; }
+.live-room section > * + * { margin-top: 0; } /* app.css spaces the other rooms' sections; this room sets its own */
+.live-room .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* the top line: on air, then the actions */
+.live-room .lbar { position: relative; display: flex; align-items: center; gap: var(--s-3) var(--s-5); flex-wrap: wrap; min-height: 2.5rem; }
+.live-room .onair { display: flex; align-items: center; gap: 0.5rem 0.875rem; flex-wrap: wrap; font-size: 0.875rem; color: var(--mist); }
+.live-room .onair .time { font-family: var(--mono); font-size: 0.8125rem; letter-spacing: .04em; color: var(--bone); }
+.live-room .onair .sep { opacity: .35; }
+.live-room .onair .dot:not(.live) { background: var(--mist); }
+.live-room .lbar .spacer { flex: 1; }
+.live-room .lacts, .live-room .sure { display: flex; align-items: center; gap: 1.125rem; flex-wrap: wrap; }
+.live-room .sure { gap: 0.75rem; }
+/* the mic button: big, first in the top line; green while the stream hears them */
+.live-room .micbig { display: inline-flex; align-items: center; gap: 0.625rem; min-height: 2.75rem; padding: 0 1.25rem; border-radius: var(--r-btn); border: 1px solid var(--warn); background: color-mix(in srgb, var(--warn) 10%, transparent); color: var(--bone); font-size: 1rem; font-weight: 600; }
+.live-room .micbig i { width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--warn); }
+.live-room .micbig.on { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+.live-room .micbig.on i { background: var(--ok); box-shadow: 0 0 0 0.25rem color-mix(in srgb, var(--ok) 25%, transparent); }
+.live-room .micbig:disabled { border-color: var(--haze); background: none; color: var(--mist); cursor: default; }
+.live-room .micbig:disabled i { background: var(--dim); }
+.live-room .btn.live { color: var(--live); background: transparent; border-color: color-mix(in srgb, var(--live) 45%, transparent); box-shadow: none; }
+.live-room .btn.live:hover { background: color-mix(in srgb, var(--live) 12%, transparent); }
+.live-room .tbtn.on { color: var(--bone); box-shadow: inset 0 -2px 0 var(--gold); border-radius: 0; }
+/* AI and BREAK: two quiet words, underlined while on */
+.live-room .tbtn.ban { font-size: 0.8125rem; font-weight: 600; letter-spacing: .1em; }
+.live-room .tbtn:disabled { color: var(--mist); cursor: default; }
+.live-room .lpop { position: relative; }
+.live-room .lmenu { position: absolute; right: 0; top: calc(100% + 0.625rem); width: 17.5rem; padding: var(--s-4); display: grid; gap: 0.875rem; z-index: 6; font-size: 0.8125rem;
+  background: var(--deep); border: 1px solid var(--haze); border-radius: var(--r-panel); box-shadow: inset 0 1px 0 var(--rim), var(--shadow-3); }
+.live-room .between { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+
+
+/* the stage: the stream as a monitor with its light on the wall, the chat in its own space beside it */
+.live-room .lstage { display: grid; grid-template-columns: minmax(0, 1fr) clamp(16.25rem, 21vw, 21.25rem); gap: var(--s-6); align-items: start; }
+.live-room .mon-wrap { min-width: 0; }
+.live-room .monitor { position: relative; isolation: isolate; padding: 1.75rem 1.75rem 0.625rem; }
+.live-room .ambient { position: absolute; inset: 0 0 1.875rem; z-index: -1; pointer-events: none; }
+.live-room .ambient::before { content: ""; position: absolute; inset: 12% 8%; border-radius: 40%; background: radial-gradient(closest-side, color-mix(in srgb, var(--gold) 28%, transparent), transparent); filter: blur(30px); opacity: .55; }
+.live-room .ambient img { position: absolute; left: 4%; top: 4%; width: 92%; height: 84%; object-fit: cover; filter: blur(48px) saturate(1.9) brightness(1.15); opacity: .95; transform: scale(1.16); }
+.live-room .bezel { position: relative; padding: 0.5rem 0.5rem 0; background: #030304;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.06), 0 30px 60px -24px rgba(0,0,0,.8), 0 8px 18px rgba(0,0,0,.45); } /* sharp, black, no stand */
+.live-room .bezel .board { position: relative; aspect-ratio: 16/9; overflow: hidden; background: #000; color: #e9edf5; }
+.live-room .bezel .board::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, rgba(255,255,255,.07), transparent 30%, transparent 72%, rgba(255,255,255,.03)); } /* the panel's own glass */
+.live-room .bezel .board .meta { color: rgba(233,237,245,.6); }
+.live-room .chin { height: 1.5rem; display: flex; align-items: center; justify-content: center; gap: 0.625rem; }
+.live-room .chin small { font: 500 0.625rem/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--live); }
+.live-room .led { width: 0.3125rem; height: 0.3125rem; border-radius: 50%; background: #2a2e38; }
+.live-room .led.on { background: #a9bdd2; box-shadow: 0 0 6px rgba(169,189,210,.7); }
+.live-room .led.live { background: var(--live); box-shadow: 0 0 8px var(--live); }
+/* the AI and BREAK cards on the picture: drag to move, the corner resizes */
+.live-room .board .cards { position: absolute; inset: 0; z-index: 2; pointer-events: none; touch-action: none; user-select: none; }
+.live-room .card-box { position: absolute; box-sizing: border-box; pointer-events: auto; cursor: grab; border: 1px dashed rgba(255,255,255,.55); background: rgba(255,255,255,.04); }
+.live-room .card-box:hover, .live-room .card-box:focus-visible { border-style: solid; border-color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, transparent); outline: none; }
+.live-room .card-box:active { cursor: grabbing; }
+.live-room .card-box span { position: absolute; left: -1px; top: -1px; padding: 2px 0.375rem; font: 600 0.625rem/1.3 var(--mono); letter-spacing: .14em; color: #fff; background: rgba(0,0,0,.72); }
+.live-room .card-box i { position: absolute; right: -1px; bottom: -1px; width: 0.75rem; height: 0.75rem; background: #fff; cursor: nwse-resize; }
+.live-room .card-box:hover i, .live-room .card-box:focus-visible i { background: var(--gold); }
+/* layout: sharp dark frames around the game and each strip, the layout choices under the board */
+.live-room .board .frames { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.live-room .board .frame { position: absolute; box-sizing: border-box; border-radius: 0; border: 2px solid #030304; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+.live-room .card-box.piece { border-color: rgba(169,189,210,.7); }
+.live-room .layoutbar { margin-top: var(--s-4); display: grid; gap: 0.625rem; }
+.live-room .layoutbar .sizebox { display: flex; align-items: center; gap: 0.75rem; }
+.live-room .layoutbar .sizebox input { flex: 0 1 13.75rem; accent-color: var(--gold); }
+.live-room .style-pick { width: auto; min-height: 1.875rem; font-size: 0.8125rem; color: inherit; background-color: var(--void); border: 1px solid var(--haze); border-radius: var(--r-ctl); padding: 0.1875rem 1.625rem 0.1875rem 0.625rem; }
+.live-room .style-pick option { background: var(--deep); color: var(--bone); }
+.live-room .layoutbar .piece-row { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 0.25rem 0; }
+.live-room .layoutbar .tbtn { justify-self: start; }
+.live-room .mon-wrap > .health { margin-top: var(--s-4); }
+.live-room .chatbox { display: flex; flex-direction: column; min-height: 15rem; margin: 1.75rem 0 0.625rem; padding: var(--s-4) var(--s-4) 0; border-radius: 0; }
+.live-room .chatbox > .head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; margin-bottom: var(--s-3); }
+.live-room .chatbox h2 { font: 400 var(--t-h2)/1.1 var(--serif); margin: 0; }
+.live-room .chatbody { position: relative; flex: 1; min-height: 0; }
+.live-room .chatbody .chat { position: absolute; inset: 0; max-height: none; padding-bottom: var(--s-4); }
+@media (prefers-reduced-transparency: reduce) { .live-room .ambient { display: none; } }
+
+/* under the stage: stream setups, speech, the library, then the folded settings */
+.live-room .sec { padding-top: var(--s-4); min-width: 0; }
+.live-room .sec > .head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: var(--s-4); flex-wrap: wrap; }
+.live-room .sec h2 { font: 400 var(--t-h2)/1.1 var(--serif); margin: 0; }
+.live-room .sec h2 small { font: 500 0.6875rem/1 var(--mono); color: var(--live); margin-left: 0.625rem; letter-spacing: .14em; text-transform: uppercase; }
+
+/* choices: plain text with an underline for the chosen one */
+.live-room .choices { display: inline-flex; align-items: center; gap: 0.375rem 1rem; flex-wrap: wrap; font-size: 0.875rem; }
+.live-room .choices button { background: none; border: 0; padding: 0.25rem 0; color: var(--mist); border-radius: 0; white-space: nowrap; }
+.live-room .choices button:hover { color: var(--bone); }
+.live-room .choices button[aria-pressed="true"] { color: var(--bone); box-shadow: inset 0 -2px 0 var(--gold); }
+.live-room .choices button:disabled { color: var(--mist); cursor: default; }
+.live-room .choices .gap { width: 0.5rem; }
+
+/* a dot that fills: on or off */
+.live-room .dotc { display: inline-flex; align-items: center; gap: 0.625rem; background: none; border: 0; padding: 0; color: var(--bone); font-size: 0.875rem; text-align: left; }
+.live-room .dotc i { flex: none; width: 0.75rem; height: 0.75rem; border-radius: 50%; border: 1px solid var(--rim); background: transparent; transition: background var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
+.live-room .dotc[aria-checked="true"] i { background: var(--gold); border-color: transparent; box-shadow: 0 0 10px var(--liquid-glow); }
+
+.live-room .board .game { position: absolute; inset: 0; display: grid; place-items: end start; padding: 0.875rem 1rem; color: var(--mist); font-size: 0.75rem; }
+.live-room .board .closed { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.625rem; text-align: center; padding: var(--s-4); }
+.live-room .board .shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.live-room .board .shot:not([hidden]) ~ .game { place-items: end start; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+.live-room .health { margin: var(--s-2) 0 0; font-size: 0.75rem; color: var(--mist); }
+.live-room .health.warn { color: var(--warn); }
+.live-room .chat { overflow-y: auto; display: grid; align-content: start; gap: 0.375rem; font-size: 0.875rem; line-height: 1.4; overscroll-behavior: contain; }
+.live-room .chat p { margin: 0; overflow-wrap: anywhere; }
+.live-room .chat b { font-weight: 500; color: var(--gold); }
+/* raids, subs: 'cnote', not the page's .note panel */
+.live-room .chat .cnote { color: var(--mist); font-style: italic; }
+.live-room .scenes { display: flex; }
+.live-room .scenebar { position: relative; margin-top: var(--s-4); display: flex; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; flex-wrap: wrap; }
+
+/* Screen setup: the monitors to scale */
+.live-room .lmenu.wide { width: 21.25rem; }
+.live-room .mons { position: relative; width: 100%; }
+.live-room .mons button { position: absolute; margin: 0; padding: 0; display: grid; place-content: center; justify-items: center; gap: 0.25rem; border: 3px solid transparent; background: var(--night) padding-box; border-radius: 0.625rem; box-shadow: inset 0 0 0 1px var(--haze); color: var(--mist); font-size: 0.8125rem; }
+.live-room .mons button:hover { color: var(--bone); box-shadow: inset 0 0 0 1px var(--rim); }
+.live-room .mons button[aria-pressed="true"] { color: var(--bone); background: color-mix(in srgb, var(--gold) 16%, transparent) padding-box; box-shadow: inset 0 0 0 1px var(--gold), 0 0 22px -8px var(--liquid-glow); }
+.live-room .mons b { font-weight: 500; }
+.live-room .mons span { font: 500 0.625rem/1 var(--mono); color: var(--mist); letter-spacing: .04em; }
+
+/* Window: the open windows, one is on the stream */
+.live-room .wins { margin-top: var(--s-4); display: grid; gap: 0.5rem; }
+.live-room .winlist { display: grid; gap: 2px; max-height: 16.875rem; overflow-y: auto; padding: 0.375rem; border-radius: 0.625rem; background: var(--night); scrollbar-width: thin; }
+.live-room .winlist .dotc { width: 100%; min-width: 0; padding: 0.5625rem 0.625rem; border-radius: 0.4375rem; }
+.live-room .winlist .dotc:hover, .live-room .winlist .dotc:focus-visible { background: color-mix(in srgb, var(--bone) 6%, transparent); }
+.live-room .winlist .wname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-room .winlist .wname b { font-weight: 500; margin-right: 0.625rem; }
+
+/* mic levels: broadcast meters (zones fixed in dB: -18 dB at 70 %, -6 dB at 90 %) */
+.live-room .meters { display: grid; gap: 0.625rem; margin: var(--s-2) 0 var(--s-4); padding: 0.875rem 1rem 0.625rem; border-radius: 0.75rem; background: var(--night); box-shadow: inset 0 1px 0 var(--rim); }
+.live-room .mrow { display: grid; grid-template-columns: 4.875rem minmax(0, 1fr) 2.75rem; align-items: center; gap: 0.875rem; opacity: .5; transition: opacity var(--dur) var(--ease); }
+.live-room .mrow.air, .live-room .mrow.mscale { opacity: 1; }
+.live-room .mname { display: grid; gap: 0.1875rem; font-size: 0.8125rem; color: var(--mist); white-space: nowrap; }
+.live-room .mname small { font: 600 0.5625rem/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--mist); }
+.live-room .mrow.air .mname small { color: var(--live); }
+.live-room .mbar { position: relative; height: 0.625rem; border-radius: 2px; overflow: hidden; background: linear-gradient(90deg, #22c07a, #3ddc97 70%, #f2c94c 70%, #f2a93b 90%, #ff4d5e 90%); }
+.live-room .mbar::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(2.5% - 2px), var(--deep) calc(2.5% - 2px) 2.5%); }
+.live-room .mbar .cover { position: absolute; top: 0; bottom: 0; right: 0; left: 0; background: color-mix(in srgb, var(--deep) 84%, transparent); transition: left 120ms linear; }
+.live-room .mbar .hold { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -2px; background: var(--bone); z-index: 1; }
+.live-room .mval { text-align: right; color: var(--mist); font-variant-numeric: tabular-nums; }
+.live-room .mval.clip { color: var(--live); }
+.live-room .mscale > div { position: relative; height: 0.75rem; font: 500 0.5625rem/1 var(--mono); color: var(--mist); }
+.live-room .mscale > div span { position: absolute; top: 2px; transform: translateX(-50%); }
+.live-room .mscale > div span:first-child { transform: none; }
+.live-room .mscale > div span:last-child { transform: translateX(-100%); }
+.live-room .rowline { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; padding: 0.75rem 0; font-size: 0.875rem; flex-wrap: wrap; }
+.live-room .rowline .meta { font-size: 0.75rem; }
+
+/* speech */
+.live-room textarea.speech { min-height: 7.5rem; padding: 0.75rem 0.875rem; } /* the field of app.css: void, a haze hairline, gold on focus */
+.live-room .acts { display: flex; align-items: center; gap: 1.125rem; margin-top: var(--s-3); flex-wrap: wrap; }
+
+/* sliders with burette ticks */
+.live-room input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 1.25rem; background: transparent; margin: 0; accent-color: var(--gold); }
+.live-room input[type=range]::-webkit-slider-runnable-track { height: 2px; background: var(--haze); border-radius: 1px; }
+.live-room input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 0.875rem; height: 0.875rem; margin-top: -0.375rem; border-radius: 50%; background: var(--bone); border: 1px solid var(--haze); box-shadow: 0 2px 10px rgba(0,0,0,.3); }
+.live-room input[type=range]::-moz-range-track { height: 2px; background: var(--haze); }
+.live-room input[type=range]::-moz-range-thumb { width: 0.875rem; height: 0.875rem; border-radius: 50%; background: var(--bone); border: 1px solid var(--haze); }
+.live-room .slider { display: grid; gap: 2px; }
+.live-room .slider .lab { display: flex; justify-content: space-between; font: 400 0.75rem/1.3 var(--sans); letter-spacing: 0; text-transform: none; color: var(--mist); } /* not the mono label of app.css */
+.live-room .ticks { height: 0.375rem; background: repeating-linear-gradient(90deg, var(--haze) 0 1px, transparent 1px 12.5%); background-size: calc(100% + 1px) 100%; opacity: .9; }
+
+/* setup, folded away */
+.live-room .fold { margin-top: var(--s-6); padding-top: var(--s-4); }
+.live-room .fold summary { list-style: none; cursor: pointer; font-size: 0.8125rem; color: var(--mist); display: flex; gap: 0.625rem; align-items: center; }
+.live-room .fold summary::-webkit-details-marker { display: none; }
+.live-room .fold summary::before { content: ""; width: 0.375rem; height: 0.375rem; border-right: 1px solid var(--mist); border-bottom: 1px solid var(--mist); transform: rotate(-45deg); transition: transform var(--dur) var(--ease); }
+.live-room .fold[open] summary::before { transform: rotate(45deg); }
+.live-room .fold .body { margin-top: var(--s-5); display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: var(--s-6); font-size: 0.8125rem; }
+.live-room .fold .body > div { display: grid; gap: 0.5rem; align-content: start; justify-items: start; }
+.live-room .fold .body > div > input { justify-self: stretch; }
+.live-room .fold h4 { margin: 0; font-size: 0.8125rem; font-weight: 500; }
+.live-room .fold h4.later { margin-top: var(--s-4); }
+.live-room .fold .choices { font-size: 0.8125rem; }
+.live-room .fold input[type=text], .live-room .fold input[type=password] { min-height: 2rem; font-size: 0.8125rem; padding: 0.25rem 0.6rem; }
+.live-room .fold .between { justify-content: flex-start; gap: 1rem; }
+/* stream setups: the list on the left, the chosen one on the right */
+.live-room .setupgrid { display: grid; grid-template-columns: minmax(11.25rem, 1fr) minmax(0, 1.6fr); gap: var(--s-5); width: 100%; align-items: start; }
+.live-room .setups { display: grid; gap: 2px; }
+.live-room .setups button { display: grid; gap: 1px; text-align: left; background: none; border: 0; border-left: 2px solid transparent; border-radius: 0 0.5rem 0.5rem 0; padding: 0.4375rem 0.625rem; color: var(--mist); }
+.live-room .setups button:hover { background: var(--night); color: var(--bone); }
+.live-room .setups button[aria-checked="true"] { background: var(--night); border-left-color: var(--gold); color: var(--bone); }
+.live-room .setups .sn { font-size: 0.875rem; }
+.live-room .setups .sg { font-size: 0.6875rem; color: var(--mist); }
+.live-room .setupedit { display: grid; gap: 0.75rem; }
+.live-room .setupedit .field { display: grid; gap: 0.25rem; }
+.live-room .setupedit .field .between { justify-content: space-between; }
+.live-room .setupedit input { width: 100%; }
+.live-room .addbox { display: grid; gap: 0.375rem; width: 100%; padding: 0.625rem 0.75rem; border: 1px solid var(--haze); border-radius: 0.625rem; background: var(--night); }
+.live-room .addbox input { width: 100%; }
+
+@media (max-width: 1100px) {
+  .live-room .lstage { grid-template-columns: 1fr; }
+  .live-room .chatbox { margin-top: 0; min-height: 20rem; }
+  .live-room .fold .body { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 720px) {
+  .live-room .monitor { padding: 1rem 0.5rem 0; }
+  .live-room .onair { width: 100%; font-size: 0.8125rem; }
+  .live-room .onair .dest { display: none; }
+  .live-room .lbar .spacer { display: none; }
+  .live-room .lpop { position: static; } /* the popover anchors to the whole line, so it stays on screen */
+  .live-room .lmenu, .live-room .lmenu.wide { width: auto; left: 0; right: 0; }
+  .live-room .scenes { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 86%, transparent); mask-image: linear-gradient(90deg, #000 86%, transparent); padding-right: 2.5rem; }
+  .live-room .scenes::-webkit-scrollbar { display: none; }
+  .live-room .fold .body { grid-template-columns: 1fr; }
+  .live-room .setupgrid { grid-template-columns: 1fr; }
+}
+.live-room audio.sayplayer { display: block; width: 100%; height: 2.375rem; margin-top: var(--s-3); color-scheme: dark; }
+.live-room audio.sayplayer[hidden] { display: none; }
+/* voice effects: outlined like the buttons, the one on air gold */
+.live-room .fxlist { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 var(--s-3); }
+.live-room .fxlist .fx { padding: 0.4375rem 0.875rem; border: 1px solid var(--haze); border-radius: var(--r-btn); font-size: 0.8125rem; color: var(--mist); background: transparent; cursor: pointer; transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease); }
+.live-room .fxlist .fx:hover { color: var(--bone); background: var(--night); }
+.live-room .fxlist .fx[aria-pressed="true"] { color: var(--gold-ink); background: var(--gold); border-color: var(--gold); font-weight: 600; }
+.live-room .rowline > span:first-child .meta { display: block; }
+/* the noise test: before and after side by side in one glass panel */
+.live-room .ntest { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3) var(--s-4); margin: 0 0 var(--s-3); padding: var(--s-3) var(--s-4); border-radius: 0.875rem; background: var(--night); box-shadow: inset 0 1px 0 var(--rim); }
+.live-room .ntest[hidden] { display: none; }
+.live-room .nside { display: grid; gap: 0.375rem; min-width: 0; }
+.live-room .nhead { display: flex; gap: 0.5rem; align-items: baseline; }
+.live-room .nside audio { width: 100%; height: 2.125rem; color-scheme: dark; }
+.live-room .ntest > p { grid-column: 1 / -1; margin: 0; }
+.live-room .nverdict { color: var(--bone); }
+/* Twitch emotes in the chat, at text height */
+.live-room .chatbox img.emote { display: inline-block; height: 1.7em; width: auto; margin: -0.35em 1px; vertical-align: middle; }
+/* writing in chat: one glass field and Send at the foot of the chat */
+.live-room .chatsay { display: flex; gap: 0.5rem; margin: 0 calc(-1 * var(--s-4)); padding: var(--s-3) var(--s-4) var(--s-4); }
+.live-room .chatsay input { flex: 1; min-width: 0; padding: 0.5625rem 0.75rem; font-size: 0.875rem; } /* the field of app.css */
+.live-room .chatsay .btn { padding: 0.5rem 0.875rem; }
+.live-room .layoutbar .fade { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.8125rem; color: var(--mist); }
+.live-room .layoutbar .fade input { width: 6.875rem; }
+.live-room .layoutbar .fade output { min-width: 3.4em; font-variant-numeric: tabular-nums; }
+.live-room .layoutbar .title-edit { width: 9.375rem; padding: 0.3125rem 0.5rem; font-size: 0.8125rem; }
+.live-room .layoutbar .color-edit { width: 2.125rem; height: 1.625rem; padding: 0; border: 1px solid var(--haze); border-radius: 0.375rem; background: none; cursor: pointer; }
+
+/* Mic check table */
+.checktable { border-collapse: collapse; width: 100%; margin: 0.375rem 0; font-variant-numeric: tabular-nums; }
+.checktable th, .checktable td { padding: 0.25rem 0.625rem; text-align: right; border-bottom: 1px solid rgba(255, 255, 255, .08); }
+.checktable th[scope="row"], .checktable thead th:first-child { text-align: left; }
+.checktable td.warn { color: #ff6b6b; font-weight: 600; }
+
+/* meter target zone */
+.live-room .mbar .zone { position: absolute; top: 0; bottom: 0; box-sizing: border-box; border: 2px solid #7AA2FF; background: rgba(122, 162, 255, .16); z-index: 1; text-decoration: none; }
+.live-room .mbar .hold { z-index: 2; }
+
+/* the library: a wall of areas with their pictures; one area open at a time */
+.live-room .keepin { display: inline-flex; align-items: center; gap: 0.5rem; margin-left: auto; }
+.live-room .libacts { display: inline-flex; align-items: center; gap: 1.125rem; margin-left: auto; }
+.live-room .libbody > p { margin: 0; }
+.live-room .libtiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); gap: var(--s-5) var(--s-5); }
+.live-room .libtile { display: grid; gap: 0.25rem; padding: 0; border: 0; background: none; color: var(--bone); text-align: left; cursor: pointer; }
+.live-room .libtile img, .live-room .libtile .nocover, .live-room .pcover img, .live-room .pcover .nocover { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: var(--r-panel); border: 1px solid var(--haze); background: var(--night); }
+.live-room .libtile img, .live-room .libtile .nocover { margin-bottom: 0.375rem; transition: transform var(--dur) var(--ease), border-color var(--dur) var(--ease); }
+.live-room .libtile:hover img, .live-room .libtile:focus-visible img { transform: translateY(-3px); border-color: var(--gold); }
+.live-room .libtile b { font: 400 1.125rem/1.2 var(--serif); }
+.live-room .libtile .meta { font-size: 0.75rem; }
+.live-room .libbar { display: flex; align-items: baseline; gap: var(--s-3) var(--s-5); flex-wrap: wrap; margin-bottom: var(--s-5); }
+.live-room .libbar h3 { margin: 0; font: 400 1.5rem/1.1 var(--serif); }
+.live-room .libback { font-size: 0.875rem; }
+/* voice lines: a card each, its words under the name; the click plays it */
+.live-room .lines { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 0.75rem; }
+.live-room .linecard { position: relative; display: grid; align-content: start; gap: 0.375rem; padding: 0.875rem 1rem 0.875rem 2.75rem; border: 1px solid var(--haze); border-radius: var(--r-panel); background: var(--deep); color: var(--bone); text-align: left; cursor: pointer; }
+.live-room .linecard::before { content: ""; position: absolute; left: 1.125rem; top: 1.125rem; border-style: solid; border-width: 0.4375rem 0 0.4375rem 0.6875rem; border-color: transparent transparent transparent var(--mist); }
+.live-room .linecard:hover { border-color: #3d3960; background: var(--night); }
+.live-room .linecard.on { border-color: var(--gold); }
+.live-room .linecard.on::before, .live-room .linecard:hover::before { border-left-color: var(--gold); }
+.live-room .linecard b { font-weight: 600; font-size: 0.9375rem; }
+.live-room .linecard .words { color: var(--mist); font-size: 0.8125rem; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+/* sounds: one group at a time, a pad per sound, one click plays */
+.live-room .chips { display: flex; flex-wrap: wrap; gap: 0.375rem 1.5rem; margin-bottom: var(--s-5); }
+.live-room .chips button { font-size: 0.9375rem; }
+.live-room .pads { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: 0.5rem; }
+.live-room .pad { min-height: 4rem; padding: 0.5rem 0.75rem; border: 1px solid var(--haze); border-radius: var(--r-btn); background: var(--night); color: var(--bone); font-size: 0.875rem; line-height: 1.25; cursor: pointer; }
+.live-room .pad:hover { border-color: #3d3960; background: var(--glass-2); }
+.live-room .pad:active { transform: scale(.97); }
+.live-room .pad.on { border-color: var(--gold); color: var(--gold); }
+/* the music player: what plays, how far, the buttons, then its settings */
+.live-room .player { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) minmax(13rem, 17rem); gap: var(--s-6); align-items: center; padding: var(--s-5); margin-bottom: var(--s-6); border: 1px solid var(--haze); border-radius: var(--r-panel); background: var(--deep); }
+.live-room .pmain { display: grid; gap: 0.5rem; min-width: 0; }
+.live-room .ptitle { font: 400 1.75rem/1.15 var(--serif); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-room .ptime { display: flex; align-items: center; gap: 0.75rem; font-size: 0.75rem; color: var(--mist); }
+.live-room .pbar { flex: 1; height: 3px; border-radius: 2px; background: var(--haze); overflow: hidden; }
+.live-room .pbar i { display: block; height: 100%; background: var(--gold); transform: scaleX(0); transform-origin: left; transition: transform 1s linear; }
+.live-room .pacts { display: flex; gap: 0.5rem; margin-top: 0.25rem; }
+.live-room .pplay { min-width: 6.5rem; }
+.live-room .pset { display: grid; gap: 0.75rem; }
+.live-room .pset > .meta { margin-bottom: -0.5rem; font-size: 0.75rem; }
+.live-room .songs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 0.125rem var(--s-6); }
+.live-room .songs + .songs { margin-top: var(--s-5); }
+.live-room .songs h4 { grid-column: 1 / -1; margin: 0 0 0.375rem; font: 500 0.6875rem/1.4 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--mist); }
+.live-room .songrow { padding: 0.5rem 0.75rem; border: 0; border-radius: var(--r-btn); background: none; color: var(--bone); font-size: 0.9375rem; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-room .songrow:hover { background: var(--night); }
+.live-room .songrow.on { color: var(--gold); box-shadow: inset 2px 0 0 var(--gold); }
+@media (max-width: 52rem) { .live-room .player { grid-template-columns: 6rem minmax(0, 1fr); } .live-room .pset { grid-column: 1 / -1; } }
+@media (prefers-reduced-motion: reduce) { .live-room .libtile img, .live-room .pbar i { transition: none; } .live-room .libtile:hover img { transform: none; } .live-room .pad:active { transform: none; } }
+/* sorting: the line on top, a tile per area under it; a click or its number key moves the line there */
+.live-room .sortbox { display: grid; gap: var(--s-5); max-width: 60rem; }
+.live-room .sortcard { display: grid; gap: 0.5rem; padding: var(--s-5); border: 1px solid var(--gold); border-radius: var(--r-panel); background: var(--deep); }
+.live-room .sortcard b { font: 400 1.5rem/1.2 var(--serif); }
+.live-room .sortcard .words { margin: 0; color: var(--bone); font-size: 1rem; line-height: 1.5; }
+.live-room .sortacts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.125rem; margin-top: 0.25rem; }
+.live-room .sortbox h4 { margin: 0; font: 500 0.6875rem/1.4 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--mist); }
+.live-room .sorttargets { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.5rem), 1fr)); gap: var(--s-4); }
+.live-room .sorttarget { position: relative; display: grid; gap: 0.375rem; padding: 0; border: 0; background: none; color: var(--bone); font-size: 0.875rem; text-align: left; cursor: pointer; }
+.live-room .sorttarget img, .live-room .sorttarget .nocover { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--r-btn); border: 1px solid var(--haze); background: var(--night); transition: border-color var(--dur) var(--ease); }
+.live-room .sorttarget:hover img, .live-room .sorttarget:hover .nocover, .live-room .sorttarget:focus-visible img, .live-room .sorttarget:focus-visible .nocover { border-color: var(--gold); }
+.live-room .sorttarget kbd { position: absolute; top: 0.375rem; left: 0.375rem; min-width: 1.375rem; padding: 0 0.3rem; border-radius: 0.25rem; background: var(--night); color: var(--gold); font: 500 0.75rem/1.375rem var(--mono); text-align: center; }
+.live-room .sortnewrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.live-room .sortnew { flex: 0 1 16rem; }
+.live-room .sortdone { display: grid; gap: var(--s-4); justify-items: start; padding: var(--s-5); border: 1px solid var(--haze); border-radius: var(--r-panel); background: var(--deep); }
+.live-room .sortdone p { margin: 0; font: 400 1.25rem/1.3 var(--serif); }
+.live-room .voicefold .vbody { margin-top: var(--s-5); max-width: 46rem; }
+
+/* mic check: pill buttons in a row with room between */
+.live-room .ntest .piece-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.5rem; }
+.live-room .layoutbar > p.meta { margin: 0.375rem 0 2px; }

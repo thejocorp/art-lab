@@ -1,0 +1,134 @@
+{
+ "_artlab": {
+  "name": "zimage-text2img",
+  "title": "Picture from words (Z-Image Turbo, heavy)",
+  "model": "z_image_turbo_bf16.safetensors",
+  "defaults": {
+   "steps": 8,
+   "cfg": 1.0,
+   "width": 1024,
+   "height": 1024,
+   "shift": 3,
+   "filename_prefix": "artlab-zimage"
+  },
+  "placeholders": [
+   "prompt",
+   "seed",
+   "steps",
+   "cfg",
+   "width",
+   "height",
+   "shift",
+   "filename_prefix"
+  ],
+  "source": "ComfyUI blueprint 'Text to Image (Z-Image-Turbo).json', flattened"
+ },
+ "unet": {
+  "class_type": "UNETLoader",
+  "inputs": {
+   "unet_name": "z_image_turbo_bf16.safetensors",
+   "weight_dtype": "default"
+  }
+ },
+ "clip": {
+  "class_type": "CLIPLoader",
+  "inputs": {
+   "clip_name": "qwen_3_4b.safetensors",
+   "type": "lumina2",
+   "device": "default"
+  }
+ },
+ "vae": {
+  "class_type": "VAELoader",
+  "inputs": {
+   "vae_name": "ae.safetensors"
+  }
+ },
+ "shift": {
+  "class_type": "ModelSamplingAuraFlow",
+  "inputs": {
+   "model": [
+    "unet",
+    0
+   ],
+   "shift": "{{shift}}"
+  }
+ },
+ "text": {
+  "class_type": "CLIPTextEncode",
+  "inputs": {
+   "text": "{{prompt}}",
+   "clip": [
+    "clip",
+    0
+   ]
+  }
+ },
+ "zero": {
+  "class_type": "ConditioningZeroOut",
+  "inputs": {
+   "conditioning": [
+    "text",
+    0
+   ]
+  }
+ },
+ "latent": {
+  "class_type": "EmptySD3LatentImage",
+  "inputs": {
+   "width": "{{width}}",
+   "height": "{{height}}",
+   "batch_size": 1
+  }
+ },
+ "sampler": {
+  "class_type": "KSampler",
+  "inputs": {
+   "seed": "{{seed}}",
+   "steps": "{{steps}}",
+   "cfg": "{{cfg}}",
+   "sampler_name": "res_multistep",
+   "scheduler": "simple",
+   "denoise": 1.0,
+   "model": [
+    "shift",
+    0
+   ],
+   "positive": [
+    "text",
+    0
+   ],
+   "negative": [
+    "zero",
+    0
+   ],
+   "latent_image": [
+    "latent",
+    0
+   ]
+  }
+ },
+ "decode": {
+  "class_type": "VAEDecode",
+  "inputs": {
+   "samples": [
+    "sampler",
+    0
+   ],
+   "vae": [
+    "vae",
+    0
+   ]
+  }
+ },
+ "save": {
+  "class_type": "SaveImage",
+  "inputs": {
+   "filename_prefix": "{{filename_prefix}}",
+   "images": [
+    "decode",
+    0
+   ]
+  }
+ }
+}

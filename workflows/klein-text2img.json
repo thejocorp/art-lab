@@ -1,0 +1,158 @@
+{
+ "_artlab": {
+  "name": "klein-text2img",
+  "title": "Picture from words (FLUX.2 klein 4B)",
+  "model": "flux-2-klein-4b-fp8.safetensors",
+  "defaults": {
+   "steps": 4,
+   "cfg": 1.0,
+   "width": 1024,
+   "height": 1024,
+   "filename_prefix": "artlab-klein-t2i"
+  },
+  "placeholders": [
+   "prompt",
+   "seed",
+   "steps",
+   "cfg",
+   "width",
+   "height",
+   "filename_prefix"
+  ],
+  "source": "klein-multiref.json without the reference slots"
+ },
+ "unet": {
+  "class_type": "UNETLoader",
+  "inputs": {
+   "unet_name": "flux-2-klein-4b-fp8.safetensors",
+   "weight_dtype": "default"
+  }
+ },
+ "clip": {
+  "class_type": "CLIPLoader",
+  "inputs": {
+   "clip_name": "qwen_3_4b.safetensors",
+   "type": "flux2",
+   "device": "default"
+  }
+ },
+ "vae": {
+  "class_type": "VAELoader",
+  "inputs": {
+   "vae_name": "flux2-vae.safetensors"
+  }
+ },
+ "text": {
+  "class_type": "CLIPTextEncode",
+  "inputs": {
+   "text": "{{prompt}}",
+   "clip": [
+    "clip",
+    0
+   ]
+  }
+ },
+ "zero": {
+  "class_type": "ConditioningZeroOut",
+  "inputs": {
+   "conditioning": [
+    "text",
+    0
+   ]
+  }
+ },
+ "latent": {
+  "class_type": "EmptyFlux2LatentImage",
+  "inputs": {
+   "width": "{{width}}",
+   "height": "{{height}}",
+   "batch_size": 1
+  }
+ },
+ "sigmas": {
+  "class_type": "Flux2Scheduler",
+  "inputs": {
+   "steps": "{{steps}}",
+   "width": "{{width}}",
+   "height": "{{height}}"
+  }
+ },
+ "sampler": {
+  "class_type": "KSamplerSelect",
+  "inputs": {
+   "sampler_name": "euler"
+  }
+ },
+ "noise": {
+  "class_type": "RandomNoise",
+  "inputs": {
+   "noise_seed": "{{seed}}"
+  }
+ },
+ "guider": {
+  "class_type": "CFGGuider",
+  "inputs": {
+   "cfg": "{{cfg}}",
+   "model": [
+    "unet",
+    0
+   ],
+   "positive": [
+    "text",
+    0
+   ],
+   "negative": [
+    "zero",
+    0
+   ]
+  }
+ },
+ "run": {
+  "class_type": "SamplerCustomAdvanced",
+  "inputs": {
+   "noise": [
+    "noise",
+    0
+   ],
+   "guider": [
+    "guider",
+    0
+   ],
+   "sampler": [
+    "sampler",
+    0
+   ],
+   "sigmas": [
+    "sigmas",
+    0
+   ],
+   "latent_image": [
+    "latent",
+    0
+   ]
+  }
+ },
+ "decode": {
+  "class_type": "VAEDecode",
+  "inputs": {
+   "samples": [
+    "run",
+    0
+   ],
+   "vae": [
+    "vae",
+    0
+   ]
+  }
+ },
+ "save": {
+  "class_type": "SaveImage",
+  "inputs": {
+   "filename_prefix": "{{filename_prefix}}",
+   "images": [
+    "decode",
+    0
+   ]
+  }
+ }
+}

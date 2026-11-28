@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><title>Art Lab</title>
+<!-- a clean flask with its liquid, no tile, no star; the liquid moves (still when reduced motion is asked).
+     the liquid is all black, the glass clear white, in every icon -->
+<style>
+.w1{animation:drift 3.4s linear infinite}
+.w2{animation:drift 5.2s linear infinite reverse}
+.lv{transform-origin:128px 172px;animation:slosh 6s ease-in-out infinite}
+.b{opacity:0;animation:rise 4.2s ease-in infinite}
+.b2{animation-delay:1.4s}.b3{animation-delay:2.8s}
+@keyframes drift{from{transform:translateX(0)}to{transform:translateX(-96px)}}
+@keyframes slosh{0%,100%{transform:rotate(-4deg) translateY(1px)}50%{transform:rotate(4deg) translateY(-3px)}}
+@keyframes rise{0%{transform:translateY(0);opacity:0}20%{opacity:.6}100%{transform:translateY(-54px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.w1,.w2,.lv,.b{animation:none}.b{opacity:.45}}
+</style>
+<defs>
+<linearGradient id="liq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101010"/><stop offset="1" stop-color="#000000"/></linearGradient>
+<linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".97"/><stop offset="1" stop-color="#d8d8d8" stop-opacity=".8"/></linearGradient>
+<clipPath id="in"><path d="M107 40 C112 44 114 47 114 54 V98 C114 108 110.7 109.5 100.8 114.3 A62 62 0 1 0 155.2 114.3 C145.3 109.5 142 108 142 98 V54 C142 47 144 44 149 40 Z"/></clipPath>
+</defs>
+<path d="M107 40 C112 44 114 47 114 54 V98 C114 108 110.7 109.5 100.8 114.3 A62 62 0 1 0 155.2 114.3 C145.3 109.5 142 108 142 98 V54 C142 47 144 44 149 40 Z" fill="#ffffff" fill-opacity=".07"/>
+<g clip-path="url(#in)">
+<g class="lv">
+<path class="w2" d="M-96 162 q24 -7 48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0 V262 H-96 Z" fill="#ffffff" fill-opacity=".16"/>
+<path class="w1" d="M-96 168 q24 -8 48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0 V262 H-96 Z" fill="url(#liq)"/>
+</g>
+<circle class="b" cx="112" cy="216" r="4.5" fill="#ffffff"/>
+<circle class="b b2" cx="141" cy="208" r="3.3" fill="#ffffff"/>
+<circle class="b b3" cx="126" cy="224" r="2.7" fill="#ffffff"/>
+</g>
+<path d="M107 40 C112 44 114 47 114 54 V98 C114 108 110.7 109.5 100.8 114.3 A62 62 0 1 0 155.2 114.3 C145.3 109.5 142 108 142 98 V54 C142 47 144 44 149 40" fill="none" stroke="#000000" stroke-opacity=".35" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M107 40 C112 44 114 47 114 54 V98 C114 108 110.7 109.5 100.8 114.3 A62 62 0 1 0 155.2 114.3 C145.3 109.5 142 108 142 98 V54 C142 47 144 44 149 40" fill="none" stroke="url(#rim)" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="128" cy="40" rx="21" ry="5" fill="none" stroke="url(#rim)" stroke-width="6"/>
+<path d="M121 58 V96" stroke="#ffffff" stroke-opacity=".45" stroke-width="5" stroke-linecap="round"/>
+<path d="M81 184 A49 49 0 0 1 102 126" fill="none" stroke="#ffffff" stroke-opacity=".38" stroke-width="6" stroke-linecap="round"/>
+</svg>

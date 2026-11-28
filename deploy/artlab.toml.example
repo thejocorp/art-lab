@@ -1,0 +1,71 @@
+# /home/artlab/artlab/artlab.toml (owner artlab, mode 0600). The password hash is written by
+#   ./artlab-server --config artlab.toml init-password --password-file PASSWORD.txt
+listen = "0.0.0.0:8642"
+data_dir = "/home/artlab/artlab/data"
+password_hash = ""
+comfy_url = ""                      # empty: ask the helper (comfy-addr) for the engine's address
+heretic_url = "http://127.0.0.1:8080"
+voicelab_url = "http://127.0.0.1:8190"   # Voice Lab; up when GET /health answers 200
+engine_helper = "sudo -n /usr/local/sbin/artlab-engine"
+idle_secs = 180                     # give the card back after 3 idle minutes
+lease_ttl_secs = 1200
+session_days = 30
+import_roots = ["/home/artlab/characters"]
+# Workers (M3, docs/WORKER-CONTRACT.md). jobkinds.toml next to this file is read when present;
+# without it the six built-in kinds are used (artlab-server print-kinds shows the list).
+# jobkinds_file = "/home/artlab/artlab/jobkinds.toml"
+worker_lease_secs = 90              # a running job whose worker said nothing for this long goes back in line
+worker_max_attempts = 3             # tries before a job fails for good
+builtin_worker = true               # ComfyUI + rembg inside the server; false once a Python worker takes over
+# The card keeper (docs/CARD-KEEPER.md): card jobs wait while a game or another program has the card.
+card_keeper = true                  # false: the GPU lease alone decides, as before
+# card_dir = "/run/user/1000/artlab-card"   # default $XDG_RUNTIME_DIR/artlab-card, the same folder the artlab-card binary uses
+card_ttl_secs = 300                 # our keeper lease; renewed every second while the card is ours
+
+# Optional extras (docs/SETUP.md, step 12).
+# paint_dir = "~/.local/share/artlab/miniPaint"   # the image editor, miniPaint's folder
+# cad_dir = "~/CAD"                               # STL, GLB and STEP files for the parts shelf
+
+# The Live room (docs/SETUP.md, steps 7 to 11). Off until you switch it on. Every line is optional.
+# [live]
+# enabled = true
+# obs_ws = "127.0.0.1:4455"                       # OBS, Tools, WebSocket Server Settings
+# obs_launcher = "obs"                            # or "flatpak run com.obsproject.Studio"
+# speaker = "alsa_output.usb-speaker-00.analog-stereo"   # pactl list short sinks
+# raw_mic = "alsa_input.usb-mic-00.analog-stereo"        # pactl list short sources
+# music_dir = "~/Music/Break music"
+# song_dirs = ["Favorites"]
+# library_dir = "~/Music/Live Library"
+# minimax_key_file = "~/.config/artlab/keys/minimax"     # one line, mode 600
+# eleven_key_file = "~/.config/artlab/keys/elevenlabs"
+# recordings_dir = "~/Videos"
+# reels_dir = "~/Videos/Reels"
+# reel_python = "~/.local/share/artlab/reel-venv/bin/python"   # with faster-whisper and fonttools
+#
+# Pin each screen capture to its connector (xrandr --listmonitors), and the short name the page shows.
+# [live.screen_of]
+# "Game Screen" = "DP-1"
+# "Second Screen" = "HDMI-1"
+# [live.screen_names]
+# DP-1 = "Main"
+# HDMI-1 = "Side"
+#
+# Speech languages: a code and its name. The list replaces the default, so keep the en line.
+# [live.languages]
+# en = "English"
+# fr = "French"
+#
+# Stream setups for the Twitch card, one table each; the list replaces the default Just Chatting.
+# Title up to 140 characters; at most 10 tags, letters and digits only, up to 25 characters each.
+# [live.setups.chatting]
+# name = "💬 Just Chatting"
+# game_id = "509658"
+# game_name = "Just Chatting"
+# title = "💬 | Just Chatting | Live"
+# tags = "English, JustChatting"
+# [live.setups.art]
+# name = "🎨 Art"
+# game_id = "509660"
+# game_name = "Art"
+# title = "🎨 | Drawing | Live"
+# tags = "English, Art, Drawing"

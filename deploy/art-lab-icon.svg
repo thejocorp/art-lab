@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>Art Lab</title>
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="70%">
+      <stop offset="0" stop-color="#2a1660"/>
+      <stop offset="0.6" stop-color="#170f40"/>
+      <stop offset="1" stop-color="#0f0b2e"/>
+    </radialGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5a63f2"/>
+      <stop offset="1" stop-color="#b54fdc"/>
+    </linearGradient>
+    <linearGradient id="back" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#6b4fe0"/>
+      <stop offset="1" stop-color="#c056d8"/>
+    </linearGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4a6cf0"/>
+      <stop offset="1" stop-color="#3b3fbf"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#7ff0ff" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#7ff0ff" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="inside">
+      <path d="M111 58 V107 L68 191 Q63 204 77 204 H179 Q193 204 188 191 L145 107 V58 Z"/>
+    </clipPath>
+    <filter id="neon" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="54" fill="url(#bg)"/>
+  <!-- liquid -->
+  <g clip-path="url(#inside)">
+    <path d="M40 156 C 78 136, 108 170, 140 148 S 192 136, 220 148 V230 H40 Z" fill="url(#back)" opacity="0.9"/>
+    <path d="M40 170 C 76 186, 108 150, 150 167 S 200 180, 220 160 V230 H40 Z" fill="url(#front)"/>
+    <ellipse cx="124" cy="174" rx="34" ry="11" fill="url(#glow)"/>
+    <circle cx="96" cy="190" r="3.5" fill="#24196a" opacity="0.7"/>
+    <circle cx="150" cy="186" r="4.5" fill="#24196a" opacity="0.6"/>
+    <circle cx="128" cy="196" r="3" fill="#24196a" opacity="0.6"/>
+    <circle cx="170" cy="176" r="3" fill="#24196a" opacity="0.5"/>
+  </g>
+  <!-- rising bubbles -->
+  <circle cx="121" cy="96" r="4.5" fill="#4f7dff"/>
+  <ellipse cx="114" cy="74" rx="2.6" ry="7" fill="#4f7dff"/>
+  <!-- glass outline with a soft neon glow -->
+  <g fill="none" stroke="url(#glass)" stroke-linejoin="round" stroke-linecap="round">
+    <g filter="url(#neon)" opacity="0.7" stroke-width="8">
+      <rect x="96" y="34" width="64" height="18" rx="9"/>
+      <path d="M104 52 V104 L61 190 Q55 212 76 212 H180 Q201 212 195 190 L152 104 V52"/>
+    </g>
+    <g stroke-width="6.5">
+      <rect x="96" y="34" width="64" height="18" rx="9"/>
+      <path d="M104 52 V104 L61 190 Q55 212 76 212 H180 Q201 212 195 190 L152 104 V52"/>
+    </g>
+  </g>
+  <!-- glass highlights -->
+  <g stroke="#ffffff" stroke-opacity="0.28" stroke-width="6" stroke-linecap="round" fill="none">
+    <path d="M84 186 L99 156"/>
+    <path d="M141 64 V90"/>
+  </g>
+</svg>

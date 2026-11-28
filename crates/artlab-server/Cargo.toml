@@ -1,0 +1,49 @@
+[package]
+name = "artlab-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "artlab-server"
+path = "src/main.rs"
+
+[dependencies]
+artlab-core.workspace = true
+artlab-db.workspace = true
+artlab-card.workspace = true
+adapter-comfyui.workspace = true
+adapter-llamacpp.workspace = true
+adapter-voicelab.workspace = true
+axum.workspace = true
+tokio.workspace = true
+tokio-stream.workspace = true
+futures-util.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+thiserror.workspace = true
+async-trait.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+blake3.workspace = true
+uuid.workspace = true
+rand.workspace = true
+argon2.workspace = true
+toml.workspace = true
+rust-embed.workspace = true
+mime_guess.workspace = true
+imagesize.workspace = true
+image.workspace = true
+webp.workspace = true
+sqlx.workspace = true
+reqwest.workspace = true
+tokio-tungstenite.workspace = true
+sha2.workspace = true
+hmac = "0.12" # X signs each call (OAuth 1.0a, src/live/x.rs)
+sha1 = "0.10"
+base64.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+reqwest = { workspace = true, features = ["stream"] }

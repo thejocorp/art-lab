@@ -1,0 +1,70 @@
+Sink Input #86
+	Driver: PipeWire
+	Owner Module: 4294967295
+	Client: 9114
+	Sink: 3
+	Sample Specification: float32le 2ch 48000Hz
+	Channel Map: front-left,front-right
+	Format: pcm, format.sample_fmt = "f32le"
+	Corked: no
+	Mute: no
+	Volume: front-left: 65536 / 100% / 0.00 dB,   front-right: 65536 / 100% / 0.00 dB
+	        balance 0.00
+	Buffer Latency: 0 usec
+	Sink Latency: 0 usec
+	Resample method: PipeWire
+	Properties:
+		media.name = "playStream"
+		application.name = "WEBRTC VoiceEngine"
+		node.name = "WEBRTC VoiceEngine"
+		application.process.binary = "electron"
+		media.role = "Communication"
+Sink Input #92
+	Driver: PipeWire
+	Owner Module: 4294967295
+	Client: 9201
+	Sink: 3
+	Sample Specification: s16le 2ch 48000Hz
+	Corked: no
+	Mute: no
+	Properties:
+		media.name = "Discord Notification"
+		application.name = "Brave"
+		application.process.binary = "brave"
+Sink Input #107
+	Driver: PipeWire
+	Owner Module: 4294967295
+	Client: 9305
+	Sink: 61
+	Sample Specification: float32le 2ch 48000Hz
+	Corked: no
+	Mute: no
+	Properties:
+		media.name = "Voice call"
+		application.name = "ZapZap"
+		application.process.binary = "zapzap"
+Sink Input #115
+	Driver: PipeWire
+	Owner Module: 4294967295
+	Client: 9420
+	Sink: 3
+	Sample Specification: s16le 2ch 48000Hz
+	Corked: no
+	Mute: no
+	Properties:
+		media.name = "Space Game"
+		application.name = "SpaceGame.exe"
+		application.process.binary = "SpaceGame.exe"
+Sink Input #131
+	Driver: PipeWire
+	Owner Module: 4294967295
+	Client: 9544
+	Sink: 58
+	Sample Specification: s16le 2ch 48000Hz
+	Corked: no
+	Mute: no
+	Properties:
+		media.name = "pw-play"
+		application.name = "pw-play"
+		target.object = "stream_break"
+		application.process.binary = "pw-play"

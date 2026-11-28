@@ -1,0 +1,17 @@
+[package]
+name = "artlab-db"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+artlab-core.workspace = true
+sqlx.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

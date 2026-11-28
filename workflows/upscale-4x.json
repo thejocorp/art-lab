@@ -1,0 +1,56 @@
+{
+ "_artlab": {
+  "name": "upscale-4x",
+  "title": "Make bigger (4x upscale model)",
+  "model": "4x-UltraSharp.safetensors",
+  "defaults": {
+   "upscale_model": "4x-UltraSharp.safetensors",
+   "filename_prefix": "artlab-up"
+  },
+  "placeholders": [
+   "ref1",
+   "upscale_model",
+   "filename_prefix"
+  ],
+  "refs": {
+   "prefix": "ref",
+   "max": 1
+  },
+  "source": "UpscaleModelLoader + ImageUpscaleWithModel, the plain ComfyUI upscale graph"
+ },
+ "ref1_load": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": "{{ref1}}"
+  }
+ },
+ "model": {
+  "class_type": "UpscaleModelLoader",
+  "inputs": {
+   "model_name": "{{upscale_model}}"
+  }
+ },
+ "up": {
+  "class_type": "ImageUpscaleWithModel",
+  "inputs": {
+   "upscale_model": [
+    "model",
+    0
+   ],
+   "image": [
+    "ref1_load",
+    0
+   ]
+  }
+ },
+ "save": {
+  "class_type": "SaveImage",
+  "inputs": {
+   "filename_prefix": "{{filename_prefix}}",
+   "images": [
+    "up",
+    0
+   ]
+  }
+ }
+}

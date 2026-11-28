@@ -1,0 +1,44 @@
+{
+ "_source": "Hand made from the Photo fields listed in https://www.pexels.com/api/documentation/ (search for photos); the raw example could not be fetched on 11 Nov 2026. The values are made up.",
+ "total_results": 2,
+ "page": 1,
+ "per_page": 20,
+ "photos": [
+  {
+   "id": 1001,
+   "width": 4000,
+   "height": 6000,
+   "url": "https://www.pexels.com/photo/paper-lantern-1001/",
+   "photographer": "Ana Example",
+   "photographer_url": "https://www.pexels.com/@ana-example",
+   "photographer_id": 77,
+   "avg_color": "#7E5F43",
+   "src": {
+    "original": "https://images.pexels.com/photos/1001/pexels-photo-1001.jpeg",
+    "large2x": "https://images.pexels.com/photos/1001/pexels-photo-1001.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+    "large": "https://images.pexels.com/photos/1001/pexels-photo-1001.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+    "medium": "https://images.pexels.com/photos/1001/pexels-photo-1001.jpeg?auto=compress&cs=tinysrgb&h=350",
+    "small": "https://images.pexels.com/photos/1001/pexels-photo-1001.jpeg?auto=compress&cs=tinysrgb&h=130",
+    "portrait": "https://images.pexels.com/photos/1001/pexels-photo-1001.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=1200&w=800",
+    "landscape": "https://images.pexels.com/photos/1001/pexels-photo-1001.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=627&w=1200",
+    "tiny": "https://images.pexels.com/photos/1001/pexels-photo-1001.jpeg?auto=compress&cs=tinysrgb&dpr=1&fit=crop&h=200&w=280"
+   },
+   "liked": false,
+   "alt": "A paper lantern over a night market"
+  },
+  {
+   "id": 1002,
+   "width": 3000,
+   "height": 2000,
+   "url": "https://www.pexels.com/photo/no-picture-1002/",
+   "photographer": "Bo Example",
+   "photographer_url": "https://www.pexels.com/@bo-example",
+   "photographer_id": 78,
+   "avg_color": "#202020",
+   "src": {},
+   "liked": false,
+   "alt": ""
+  }
+ ],
+ "next_page": "https://api.pexels.com/v1/search/?page=2&per_page=20&query=lantern"
+}

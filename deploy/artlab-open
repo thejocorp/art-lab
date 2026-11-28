@@ -1,0 +1,11 @@
+#!/bin/sh
+# Opens the Art Lab in the default browser; starts the server first if it is not running.
+URL=http://127.0.0.1:8642/
+if ! curl -fs -o /dev/null "$URL"; then
+  sudo -n /usr/local/sbin/run-artlab >/dev/null 2>&1
+  i=0
+  while [ $i -lt 30 ] && ! curl -fs -o /dev/null "$URL"; do sleep 0.5; i=$((i+1)); done
+fi
+# the voice worker takes the speech jobs; without it the local voice waits for a worker forever
+systemctl --user is-active -q artlab-voice 2>/dev/null || systemctl --user start artlab-voice 2>/dev/null
+exec xdg-open "$URL"

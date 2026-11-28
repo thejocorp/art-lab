@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Runs the server's API integration test N times in a row (default 10) and stops at
+# the first failure. Used to prove the flaky-test fix. Usage: scripts/api-test-loop [N]
+set -uo pipefail
+cd "$(dirname "$0")/.."
+n="${1:-10}"
+pass=0
+for i in $(seq 1 "$n"); do
+  echo "=== run $i of $n ==="
+  if scripts/cargo-capped test -q -p artlab-server --test api 2>&1 | tail -80; then
+    pass=$((pass + 1))
+  else
+    echo "=== run $i FAILED ==="
+    break
+  fi
+done
+echo "api test: $pass of $n runs green"
+[ "$pass" -eq "$n" ]
