@@ -1316,7 +1316,7 @@
   // bottom; and a square of each flask's colour that opens the colour picker. Kept for the next visit; bench.js reads
   // the sliders and the wheel no longer sizes anything.
   const SIZES_KEY = 'artlab.vesselSizes';
-  // The panel is dragged by its title and folds down to it; where it sits and whether it is folded are kept
+  // The panel is dragged by its icon and folds down to it; where it sits and whether it is folded are kept
   // too. It is pinned by its top left corner, so folding leaves the title under the pointer.
   const PANEL_KEY = 'artlab.sizesPanel';
   const panelState = () => JSON.parse(localStorage.getItem(PANEL_KEY) || '{}');
@@ -1332,25 +1332,31 @@
     const picker = colourPicker((vessel, hex) => lab.color(vessel, hex));
     const state = panelState(), keep = () => localStorage.setItem(PANEL_KEY, JSON.stringify(state));
     const moveTo = (left, top) => { placePanel(panel, { left, top }); state.left = parseFloat(panel.style.left); state.top = parseFloat(panel.style.top); keep(); };
-    const fold = el('button', { type: 'button', class: 'fold', 'aria-label': 'Sizes and colours', 'aria-expanded': String(!state.min), onclick: () => {
+    // The sliders icon is the only control in the head; a click folds the panel down to it or opens it again
+    let dragged = false;
+    const fold = el('button', { type: 'button', class: 'fold', title: 'Sizes and colours', 'aria-label': 'Sizes and colours', 'aria-expanded': String(!state.min), onclick: () => {
+      if (dragged) return;
       if (state.left === undefined) { const r = panel.getBoundingClientRect(); moveTo(r.left, r.top); }
       state.min = !state.min; keep();
       panel.classList.toggle('min', state.min);
       fold.setAttribute('aria-expanded', String(!state.min));
       if (state.min && picker.box.matches(':popover-open')) picker.box.hidePopover();
     } });
-    // An icon instead of a word; three sliders, like the rows it folds away
-    const icon = el('span', { class: 'size-icon', title: 'Sizes and colours', 'aria-hidden': 'true' });
-    icon.innerHTML = '<svg viewBox="0 0 16 16" width="19" height="19" fill="currentColor"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".5"/>'
+    fold.innerHTML = '<svg aria-hidden="true" viewBox="0 0 16 16" width="19" height="19" fill="currentColor"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".5"/>'
       + '<circle cx="5" cy="4" r="1.9"/><circle cx="11" cy="8" r="1.9"/><circle cx="7" cy="12" r="1.9"/></svg>';
-    const head = el('div', { class: 'sizes-head' }, [icon, fold]);
-    // dragged by the title or the panel's rim, never by a control in it
+    const head = el('div', { class: 'sizes-head' }, [fold]);
+    // dragged by the icon or the panel's rim, never by another control; the icon only counts as a drag once it travels
+    // a few pixels, and it holds the pointer itself so its click still lands on it
     const drag = e => {
-      if (e.button !== 0 || (e.target !== panel && !e.target.closest('.sizes-head')) || e.target.closest('button')) return;
-      const r = panel.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
-      panel.setPointerCapture(e.pointerId);
-      panel.onpointermove = move => moveTo(move.clientX - dx, move.clientY - dy);
-      panel.onlostpointercapture = () => { panel.onpointermove = null; };
+      if (e.button !== 0 || (e.target !== panel && !e.target.closest('.sizes-head')) || e.target.closest('button:not(.fold)')) return;
+      const grip = e.target.closest('.fold') || panel, r = panel.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+      dragged = false;
+      grip.setPointerCapture(e.pointerId);
+      grip.onpointermove = move => {
+        if (!dragged && Math.hypot(move.clientX - e.clientX, move.clientY - e.clientY) < 4) return;
+        dragged = true; moveTo(move.clientX - dx, move.clientY - dy);
+      };
+      grip.onlostpointercapture = () => { grip.onpointermove = null; };
       e.preventDefault();
     };
     const slider = (id, label, min, max, value, keep) => el('input', { type: 'range', id, min, max, step: '0.01', value, 'aria-label': label + ' size',
