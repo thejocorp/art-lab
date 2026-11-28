@@ -5,16 +5,10 @@
   const main = document.getElementById('room'); // every screen draws here, under the room's header
   const mainEl = document.getElementById('main');
   const tools = document.getElementById('tools');
-  const side = document.getElementById('side');
   const roomtop = document.getElementById('roomtop');
   const subnav = document.getElementById('subnav');
   const drawer = document.getElementById('drawer');
-  const systemBtn = document.getElementById('system-btn');
-  const menuBtn = document.getElementById('menu-btn');
   const root = document.documentElement;
-  const card = document.getElementById('card');
-  const cardDot = document.getElementById('card-dot');
-  const cardText = document.getElementById('card-text');
   let loggedIn = false;
   let events = null;
   let current = { name: '', onJob: null, studio: '' };
@@ -155,17 +149,7 @@
   document.getElementById('viewer3d').addEventListener('close', () => { if (viewer3d) { viewer3d.close(); viewer3d = null; } });
 
   // ---- the top bar: the card, the jobs, the clock --------------------------
-  async function refreshStatus() {
-    if (!loggedIn) return;
-    try {
-      const s = await get('/api/status');
-      cardText.textContent = s.lease ? 'Card held' : 'Card free';
-      card.title = s.sentence; // the whole sentence is in System too
-      cardDot.className = 'dot ' + (s.running > 0 ? 'busy' : (s.comfy_up || s.heretic_up) ? 'up' : 'off');
-      document.getElementById('jobs-num').textContent = String(s.running + s.queued + s.waiting_ok);
-      if (drawer.open) refreshEngines();
-    } catch (e) { /* the toast of the failing screen is enough */ }
-  }
+  function refreshStatus() { if (loggedIn && drawer.open) refreshEngines(); }
   const clockEl = document.getElementById('clock');
   function tickClock() {
     const d = new Date();
@@ -1249,143 +1233,81 @@
   }
 
   // ---- home: the bench (bench.js) ------------------------------------------
-  // "take the bench". Nine vessels in a row under soft light, one for each area, with one line each.
-  const AREAS = [ // left to right: route key, name on the bench, address, vessel
-    ['live', 'Live', '#/live', 'fernbach'], ['video', 'Video', '#/video', 'claisen'], ['images', 'Images', '#/images', 'pear'],
-    ['music', 'Music', '#/music', 'mojonnier'], ['3d', '3D', '#/3d', 'beaker'], ['fashion', 'Fashion', '#/fashion', 'lechatelier'],
+  // Nine vessels in a row under soft light, one for each area, with one line each.
+  const AREAS = [ // left to right: route key, name on the bench, address, vessel (Live centered)
+    ['images', 'Images', '#/images', 'pear'], ['video', 'Video', '#/video', 'claisen'], ['music', 'Music', '#/music', 'mojonnier'],
+    ['3d', '3D', '#/3d', 'beaker'], ['live', 'Live', '#/live', 'fernbach'], ['fashion', 'Fashion', '#/fashion', 'lechatelier'],
     ['games', 'Games', '#/games', 'schlenk'], ['web', 'Web', '#/web', 'testtube'], ['social', 'Social', '#/social', 'kjeldahl']];
-  const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
-  function greeting(d) { const h = d.getHours(); return h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
-  const ENGINE_NAMES = { comfyui: 'the image engine (ComfyUI)', voicelab: 'Voice Lab' };
-  const count = (n, one, many) => n == null ? '' : n ? n + ' ' + (n === 1 ? one : many) : 'Empty';
+  function heroEmblem() {
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'hero-svg');
+    svg.setAttribute('viewBox', '46 22 288 258');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML =
+      '<defs>' +
+        '<radialGradient id="hero-aura" cx="50%" cy="54%" r="48%">' +
+          '<stop offset="0%" stop-color="#e2ad44" stop-opacity="0.22"/>' +
+          '<stop offset="55%" stop-color="#7c96d6" stop-opacity="0.08"/>' +
+          '<stop offset="100%" stop-color="#07060d" stop-opacity="0"/>' +
+        '</radialGradient>' +
+        '<linearGradient id="hero-liq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c1932"/><stop offset="1" stop-color="#040408"/></linearGradient>' +
+        '<linearGradient id="hero-rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".98"/><stop offset="1" stop-color="#d8dde8" stop-opacity=".82"/></linearGradient>' +
+        '<linearGradient id="hero-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf8"/><stop offset="52%" stop-color="#f2e2bf"/><stop offset="100%" stop-color="#c99642"/></linearGradient>' +
+        '<filter id="hero-glow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.92"/></filter>' +
+        '<clipPath id="hero-in"><path d="M107 40 C112 44 114 47 114 54 V98 C114 108 110.7 109.5 100.8 114.3 A62 62 0 1 0 155.2 114.3 C145.3 109.5 142 108 142 98 V54 C142 47 144 44 149 40 Z"/></clipPath>' +
+        '<path id="hero-arc" d="M 98.7,195.7 A 96,96 0 0,0 281.3,195.7"/>' +
+      '</defs>' +
+      '<circle cx="190" cy="166" r="145" fill="url(#hero-aura)"/>' +
+      '<g transform="translate(62 -4)" filter="url(#hero-glow)">' +
+        '<path d="M107 40 C112 44 114 47 114 54 V98 C114 108 110.7 109.5 100.8 114.3 A62 62 0 1 0 155.2 114.3 C145.3 109.5 142 108 142 98 V54 C142 47 144 44 149 40 Z" fill="#ffffff" fill-opacity=".08"/>' +
+        '<g clip-path="url(#hero-in)">' +
+          '<g class="hero-lv">' +
+            '<path class="hero-w2" d="M-96 162 q24 -7 48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0 V262 H-96 Z" fill="#e2ad44" fill-opacity=".32"/>' +
+            '<path class="hero-w1" d="M-96 168 q24 -8 48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0 V262 H-96 Z" fill="url(#hero-liq)"/>' +
+          '</g>' +
+          '<circle class="hero-b" cx="112" cy="216" r="4.5" fill="#fff4d6"/>' +
+          '<circle class="hero-b hero-b2" cx="141" cy="208" r="3.3" fill="#ffffff"/>' +
+          '<circle class="hero-b hero-b3" cx="126" cy="224" r="2.7" fill="#fff4d6"/>' +
+        '</g>' +
+        '<path d="M107 40 C112 44 114 47 114 54 V98 C114 108 110.7 109.5 100.8 114.3 A62 62 0 1 0 155.2 114.3 C145.3 109.5 142 108 142 98 V54 C142 47 144 44 149 40" fill="none" stroke="#000000" stroke-opacity=".42" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>' +
+        '<path d="M107 40 C112 44 114 47 114 54 V98 C114 108 110.7 109.5 100.8 114.3 A62 62 0 1 0 155.2 114.3 C145.3 109.5 142 108 142 98 V54 C142 47 144 44 149 40" fill="none" stroke="url(#hero-rim)" stroke-width="7.5" stroke-linejoin="round" stroke-linecap="round"/>' +
+        '<ellipse cx="128" cy="40" rx="21" ry="5" fill="none" stroke="url(#hero-rim)" stroke-width="5.5"/>' +
+        '<path d="M121 58 V96" stroke="#ffffff" stroke-opacity=".50" stroke-width="5" stroke-linecap="round"/>' +
+        '<path d="M81 184 A49 49 0 0 1 102 126" fill="none" stroke="#ffffff" stroke-opacity=".42" stroke-width="6" stroke-linecap="round"/>' +
+      '</g>' +
+      '<text class="hero-arc-text" fill="url(#hero-gold)" filter="url(#hero-glow)"><textPath href="#hero-arc" startOffset="50%" text-anchor="middle">ART LAB</textPath></text>';
+    return svg;
+  }
 
-  let homeCounts = null; // the numbers on the bench, fetched once per visit to the home
-  let bench = null; // the home's parts, painted again in place while jobs tick (the command bar keeps its text)
-  async function screenHome(again) {
-    if (!again || !homeCounts) {
-      const [assets, reels, songs, plan] = await Promise.all([
-        get('/api/assets?limit=1000').catch(() => []),
-        get('/api/shelf/reels').catch(() => null),
-        get('/api/shelf/music').catch(() => null),
-        get('/api/live/schedule').catch(() => null) // only on the Art Lab computer, with the Live room on
-      ]);
-      homeCounts = { pictures: assets.filter(a => a.mime.startsWith('image/')).length, models: assets.filter(a => a.mime.startsWith('model/')).length, more: assets.length >= 1000,
-        reels: reels && (toolReels() ? reels.files : reels.files.filter(f => /^Reel_\d{8}_/.test(f.path))).length, // the Reel Builder's names
-        songs: songs && songs.files.length, planned: plan && plan.posts.filter(p => p.state === 'waiting').length };
-    }
-    const [st, jobs, live] = await Promise.all([
-      get('/api/status'),
-      get('/api/jobs').catch(() => []),
-      get('/api/live/status').catch(() => null) // off, or opened from another device: no live line
-    ]);
-    if (current.studio !== 'home') return; // left while loading
-    const open = jobs.filter(j => ['running', 'queued', 'waiting_ok'].includes(j.status));
-    const running = open.filter(j => j.status === 'running');
-    const waiting = open.filter(j => j.status === 'waiting_ok');
-    const onAir = !!(live && live.live); // the status is flat: live, live_time, scene
-    const now = new Date();
-    const pics = homeCounts.pictures + (homeCounts.more ? '+' : '');
-    const head = onAir ? 'You are live, ' + live.live_time + '.'
-      : open.length ? (WORDS[open.length] || String(open.length)) + (open.length === 1 ? ' job' : ' jobs') + ' on the bench.'
-      : 'The bench is quiet.';
-    const said = [head,
-      waiting.length ? 'A job waits for your OK to pause the local model.'
-        : running.length ? 'Running now: ' + running.map(j => kindName(j.kind).toLowerCase()).join(', ') + '.'
-        : open.length ? 'Waiting in line: ' + open.map(j => kindName(j.kind).toLowerCase()).join(', ') + '.' : '',
-      st.lease ? 'The card is held for ' + (ENGINE_NAMES[st.lease.engine] || st.lease.engine) + '.' : 'The card is free.',
-      homeCounts.pictures || homeCounts.models ? 'The gallery holds ' + count(homeCounts.more ? pics : homeCounts.pictures, 'picture', 'pictures').replace('Empty', 'no pictures') + ' and ' + count(homeCounts.models, '3D model', '3D models').replace('Empty', 'no 3D models') + '.' : 'The gallery is empty.',
-      live && !onAir ? (live.obs === 'closed' ? 'OBS is closed.' : 'OBS is open; you are not live.') : ''
-    ].filter(Boolean).join(' ');
-    const c = homeCounts;
-    const states = { // only what is known; an area with nothing to count says so in one word
-      live: live == null ? 'Live room off' : onAir ? 'Live ' + live.live_time : { closed: 'OBS closed', starting: 'OBS starting' }[live.obs] || 'OBS open',
-      video: count(c.reels, 'reel', 'reels'), images: count(homeCounts.more ? pics : c.pictures, 'picture', 'pictures'),
-      music: count(c.songs, 'song', 'songs'), '3d': count(c.models, 'model', 'models'), fashion: 'Empty', games: 'Empty', web: '1 site',
-      social: c.planned == null ? 'Live room off' : c.planned ? c.planned + ' planned' : 'Nothing planned'
-    };
-    if (!again || !bench || !main.contains(bench.box)) {
-      const slots = {};
-      const row = el('nav', { class: 'bench', 'aria-label': 'The bench' }, AREAS.map(([key, name, href, vessel], i) => {
-        const st = el('span', { class: 'st lab' });
-        const a = el('a', { class: 'slot', href, 'data-area': key }, [
-          el('span', { class: 'cone', 'aria-hidden': 'true' }), el('span', { class: 'pool', 'aria-hidden': 'true' }),
-          el('kbd', { class: 'k', 'aria-hidden': 'true', text: String(i + 1) }),
+  let bench = null;
+  function screenHome() {
+    if (!bench || !main.contains(bench.box)) {
+      const row = el('nav', { class: 'bench', 'aria-label': 'Areas' }, AREAS.map(([key, name, href, vessel]) =>
+        el('a', { class: 'slot', href, 'data-area': key, 'aria-label': name, draggable: 'false' }, [
           el('span', { class: 'cw-vessel', 'data-vessel': vessel, 'aria-hidden': 'true' }),
-          el('span', { class: 'nm', text: name }), st]);
-        slots[key] = { a, st, name };
-        return a;
-      }));
-      const k = t => el('kbd', { text: t });
-      bench = { box: el('div', { class: 'home' }, [
-        el('section', { class: 'hello', 'aria-label': 'Today' }, [el('h1'), el('p')]),
-        row, commandBar(),
-        el('div', { class: 'hints', 'aria-label': 'Keys' }, [
-          el('div', {}, [k('1'), k('9'), 'open an area']), el('div', {}, [k('/'), 'search pictures']),
-          el('div', {}, [k('J'), 'jobs']), el('div', {}, [k('S'), 'system'])])]), slots };
-      row.append(el('div', { class: 'edge', 'aria-hidden': 'true' }));
+          el('span', { class: 'nm', text: name })
+        ])
+      ));
+      bench = {
+        box: el('div', { class: 'home' }, [
+          el('section', { class: 'hello', 'aria-label': 'Art Lab' }, [
+            el('h1', { class: 'sr-only', text: 'Art Lab' }),
+            heroEmblem()
+          ]),
+          row,
+          // the shelf's size, kept for the next visit (bench.js reads it)
+          el('input', { type: 'range', class: 'shelf-size', id: 'shelf-size', min: '0.75', max: '1.15', step: '0.01', 'aria-label': 'Shelf size', title: 'Shelf size',
+            value: localStorage.getItem('artlab-shelf-size') || '1', oninput: e => localStorage.setItem('artlab-shelf-size', e.target.value) })
+        ])
+      };
       main.replaceChildren(bench.box);
-      if (wantCmd) { wantCmd = false; bench.box.querySelector('.cmd input').focus(); }
     }
-    bench.box.querySelector('.hello h1').textContent = greeting(now) + '.';
-    bench.box.querySelector('.hello p').textContent = said;
-    for (const [key, s] of Object.entries(bench.slots)) {
-      s.st.textContent = states[key];
-      s.a.setAttribute('aria-label', s.name + (states[key] ? ', ' + states[key] : ''));
-      s.a.classList.toggle('on-air', key === 'live' && onAir);
-    }
-    // progress ticks come often: paint the home again at most every 2 s, the counts stay
-    let timer = 0;
-    current.onJob = () => { if (!timer) timer = setTimeout(() => { timer = 0; if (current.studio === 'home') screenHome(true).catch(() => {}); }, 2000); };
   }
 
-  // the command bar: type part of an area's or a room's name, Enter opens the first match (or the one the arrows chose)
-  let wantCmd = false; // Ctrl K from a room: focus the bar once the home is drawn
-  function picks() {
-    const all = AREAS.map(([key, , href], i) => ({ text: AREA_NAMES[key], hint: 'Area, key ' + (i + 1), href }))
-      .concat([{ text: 'Jobs', hint: 'Key J', href: '#/jobs' }, { text: 'System', hint: 'Key S', run: () => openDrawer() }]);
-    for (const [area, rooms] of Object.entries(SUBNAV)) for (const [, href, text] of rooms)
-      if (text !== AREA_NAMES[area]) all.push({ text, hint: AREA_NAMES[area], area: AREA_NAMES[area], href });
-    return all;
-  }
-  function commandBar() {
-    const input = el('input', { type: 'text', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'cmd-list', 'aria-autocomplete': 'list',
-      'aria-label': 'Open an area or a room', placeholder: 'Type an area or a room, then press Enter to open it.', autocomplete: 'off', spellcheck: 'false' });
-    const list = el('ul', { class: 'cmd-list', id: 'cmd-list', role: 'listbox', 'aria-label': 'Matches', hidden: '' });
-    let found = [], at = 0;
-    const open = it => { input.value = ''; paint(); if (it.run) it.run(); else location.hash = it.href; };
-    function paint() {
-      const q = input.value.trim().toLowerCase();
-      found = !q ? [] : picks().filter(it => (it.text + ' ' + (it.area || '')).toLowerCase().includes(q)) // a room is found by its area's name too
-        .sort((a, b) => b.text.toLowerCase().startsWith(q) - a.text.toLowerCase().startsWith(q)).slice(0, 8);
-      at = Math.min(at, Math.max(0, found.length - 1));
-      list.hidden = !q;
-      input.setAttribute('aria-expanded', String(!!q));
-      list.replaceChildren(...(found.length ? found.map((it, i) => el('li', { role: 'option', id: 'cmd-opt-' + i, 'aria-selected': String(i === at),
-        onmousedown: e => e.preventDefault(), onclick: () => open(it) }, [el('span', { text: it.text }), el('span', { class: 'lab', text: it.hint })]))
-        : [el('li', { class: 'none', text: 'Nothing has that name. Try an area, such as Video.' })]));
-      if (found.length) input.setAttribute('aria-activedescendant', 'cmd-opt-' + at); else input.removeAttribute('aria-activedescendant');
-    }
-    input.addEventListener('input', () => { at = 0; paint(); });
-    input.addEventListener('blur', () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); });
-    input.addEventListener('focus', () => { if (input.value) paint(); });
-    input.addEventListener('keydown', e => {
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (!found.length) return; e.preventDefault(); at = (at + (e.key === 'ArrowDown' ? 1 : found.length - 1)) % found.length; paint(); }
-      else if (e.key === 'Enter') { e.preventDefault(); if (found[at]) open(found[at]); }
-      else if (e.key === 'Escape') { e.preventDefault(); input.value = ''; at = 0; paint(); }
-    });
-    return el('div', { class: 'cmd' }, [el('i', { 'aria-hidden': 'true' }), input,
-      el('kbd', { 'aria-hidden': 'true', text: 'Ctrl' }), el('kbd', { 'aria-hidden': 'true', text: 'K' }), list]);
-  }
-
-  // the keys, when no text field has the focus: 1 to 9 the areas, J Jobs, S System, / Search; Ctrl K the command bar
+  // the keys, when no text field has the focus: 1 to 9 the areas, J Jobs, S System, / Search
   document.addEventListener('keydown', e => {
     if (!loggedIn || e.defaultPrevented || document.querySelector('dialog[open]')) return;
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
-      e.preventDefault();
-      const input = bench && main.contains(bench.box) && bench.box.querySelector('.cmd input');
-      if (input) { input.focus(); input.select(); } else { wantCmd = true; location.hash = '#/'; } // the hash change draws the home once
-      return;
-    }
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { // Ctrl Enter builds the reel in the Reel Builder
       const f = main.querySelector('form.builder');
       if (f) { e.preventDefault(); f.requestSubmit(); }
@@ -1396,8 +1318,8 @@
     if (/^#\/live\b/.test(location.hash)) return; // no single keys in the Live room: a stray key must not leave the stream page
     const n = '123456789'.indexOf(e.key);
     const to = n >= 0 ? AREAS[n][2] : { j: '#/jobs', J: '#/jobs', '/': '#/search' }[e.key];
-    if (to) { e.preventDefault(); closeMenu(); location.hash = to; }
-    else if (e.key === 's' || e.key === 'S') { e.preventDefault(); closeMenu(); openDrawer(); }
+    if (to) { e.preventDefault(); location.hash = to; }
+    else if (e.key === 's' || e.key === 'S') { e.preventDefault(); openDrawer(); }
   });
 
   // the vessels: animated on the home, calm in a room (the header's vessel, drawn when the page changes), off at login
@@ -1411,6 +1333,7 @@
       lab = m.startVessels(canvas);
       if (!lab) canvas.hidden = true; // no WebGL: the bench still works, without vessels
       else { lab.calm(current.studio !== 'home'); lab.hold(!loggedIn); }
+      return m;
     }).catch(() => { root.classList.add('no-webgl'); canvas.hidden = true; });
   }
 
@@ -1464,9 +1387,9 @@
   // the room's shell: the area marked in the left column, the crumb, the header with the area's vessel, the tabs
   function showStudio(studio, room) {
     const home = studio === 'home';
+    root.classList.toggle('on-home', home);
     root.classList.toggle('in-room', !home);
     roomtop.hidden = home;
-    side.querySelectorAll('a').forEach(a => { if (a.dataset.studio === studio) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     document.title = home ? 'Art Lab' : ROOM_TITLES[room] + ' - Art Lab';
     if (home) return;
     document.getElementById('crumb').replaceChildren(AREA_NAMES[studio], el('span', { class: 'sep', 'aria-hidden': 'true', text: '/' }), el('span', { class: 'here', text: ROOM_TITLES[room] }));
@@ -1492,18 +1415,18 @@
     if (window.LiveRoom) window.LiveRoom.close();
     if (stage) { stage.close(); stage = null; } // the stage frees its GPU memory when the user leaves
     mainEl.classList.remove('insp'); // the Reel Builder's inspector column
-    closeMenu();
-    menuBtn.hidden = !loggedIn;
     if (!loggedIn) {
-      tools.hidden = true; side.hidden = true; roomtop.hidden = true; root.classList.remove('in-room');
+      tools.hidden = true; roomtop.hidden = true; root.classList.remove('in-room', 'on-home');
       if (drawer.open) drawer.close();
       vessels('');
       document.title = 'Log in - Art Lab';
       screenLogin(); return;
     }
-    tools.hidden = false; side.hidden = false;
+    tools.hidden = false;
     showStudio(where.studio, where.room);
     vessels(where.studio === 'home' ? 'home' : 'room');
+    // the area takes the colour of the liquid in its vessel
+    labLoading?.then(m => root.style.setProperty('--area', m?.VESSELS[AREA_VESSELS[where.studio]]?.color || ''));
     try {
       if (where.studio === 'home') await screenHome();
       else if (h.startsWith('#/c/')) await screenCharacter(decodeURIComponent(h.slice(4)));
@@ -1613,32 +1536,13 @@
     if (!loggedIn || drawer.open) return;
     buildDrawer();
     drawer.showModal();
-    systemBtn.setAttribute('aria-expanded', 'true');
     refreshEngines(); refreshModels(); refreshSettings();
   }
-  systemBtn.addEventListener('click', openDrawer);
-  drawer.addEventListener('close', () => systemBtn.setAttribute('aria-expanded', 'false'));
   // a click on the dimmed page (outside the pane) closes it; Esc is built into the dialog
   drawer.addEventListener('click', ev => {
     const r = drawer.getBoundingClientRect();
     if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) drawer.close();
   });
-
-  // ---- the phone: the left column folds into the menu button ------------------
-  function closeMenu() { if (!root.classList.contains('menu-open')) return; root.classList.remove('menu-open'); menuBtn.setAttribute('aria-expanded', 'false'); }
-  menuBtn.addEventListener('click', () => {
-    const opening = !root.classList.contains('menu-open');
-    root.classList.toggle('menu-open', opening);
-    menuBtn.setAttribute('aria-expanded', String(opening));
-    if (opening) (side.querySelector('[aria-current]') || side.querySelector('a')).focus();
-  });
-  // a tap beside the open column only closes it (capture: the link under the dim layer does not open)
-  document.addEventListener('click', ev => {
-    if (!root.classList.contains('menu-open') || side.contains(ev.target) || menuBtn.contains(ev.target)) return;
-    ev.preventDefault(); ev.stopPropagation(); closeMenu();
-  }, true);
-  side.addEventListener('keydown', ev => { if (ev.key === 'Escape' && root.classList.contains('menu-open')) { closeMenu(); menuBtn.focus(); } });
-  document.getElementById('side-system').addEventListener('click', () => { closeMenu(); openDrawer(); });
 
   // ---- desktop window (desktop/artlab-app.py adds the "shell" class): the top bar moves the window ----
   if (window.artlabShell) {

@@ -7,6 +7,7 @@
 <title>Art Lab</title>
 <link rel="preload" href="fonts/Inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/EBGaramond-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/Cinzel-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <script>
@@ -28,15 +29,9 @@
 
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
-  <button type="button" class="menu-btn" id="menu-btn" aria-label="Areas, Jobs and System" aria-expanded="false" aria-controls="side" hidden>
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 4.5h12M2 8h12M2 11.5h12"/></svg>
-  </button>
-  <a class="brand" href="#/"><img src="icon.svg" alt="">Art Lab</a>
+  <a class="brand" href="#/" aria-label="Art Lab home"><img src="icon.svg" alt=""></a>
   <span class="spacer"></span>
   <div class="tools" id="tools" hidden>
-    <span class="lab card" id="card" role="status"><span class="dot" id="card-dot" aria-hidden="true"></span><span id="card-text">Card</span></span>
-    <a class="lab" href="#/jobs" id="jobs-link">Jobs <span id="jobs-num">0</span></a>
-    <button type="button" class="lab" id="system-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="drawer">System</button>
     <button type="button" class="lab" id="logout" hidden>Log out</button>
     <time class="lab clock" id="clock"></time>
   </div>
@@ -48,21 +43,6 @@
 </header>
 
 <div class="shell" id="shell">
-  <nav class="side" id="side" aria-label="Areas" hidden>
-    <p class="lab">Areas</p>
-    <a href="#/live" data-studio="live"><svg aria-hidden="true"><use href="#glyph"/></svg>Live<kbd>1</kbd></a>
-    <a href="#/video" data-studio="video"><svg aria-hidden="true"><use href="#glyph"/></svg>Video<kbd>2</kbd></a>
-    <a href="#/images" data-studio="images"><svg aria-hidden="true"><use href="#glyph"/></svg>Images<kbd>3</kbd></a>
-    <a href="#/music" data-studio="music"><svg aria-hidden="true"><use href="#glyph"/></svg>Music<kbd>4</kbd></a>
-    <a href="#/3d" data-studio="3d"><svg aria-hidden="true"><use href="#glyph"/></svg>3D<kbd>5</kbd></a>
-    <a href="#/fashion" data-studio="fashion"><svg aria-hidden="true"><use href="#glyph"/></svg>Fashion<kbd>6</kbd></a>
-    <a href="#/games" data-studio="games"><svg aria-hidden="true"><use href="#glyph"/></svg>Games<kbd>7</kbd></a>
-    <a href="#/web" data-studio="web"><svg aria-hidden="true"><use href="#glyph"/></svg>Web<kbd>8</kbd></a>
-    <a href="#/social" data-studio="social"><svg aria-hidden="true"><use href="#glyph"/></svg>Social Media<kbd>9</kbd></a>
-    <p class="lab">Bench</p>
-    <a href="#/jobs" data-studio="jobs"><svg aria-hidden="true"><use href="#glyph"/></svg>Jobs<kbd>J</kbd></a>
-    <button type="button" id="side-system"><svg aria-hidden="true"><use href="#glyph"/></svg>System<kbd>S</kbd></button>
-  </nav>
   <main id="main" tabindex="-1">
     <div class="roomtop" id="roomtop" hidden>
       <p class="crumb lab" id="crumb"></p>

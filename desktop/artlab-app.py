@@ -2,7 +2,7 @@
 """Art Lab as a desktop app ("full glass frame", start in the tray, minimise into the
 tray, its own icon, a start that feels premium).
 
-A frameless Qt window with rounded corners (solid; KWin's blur only matters at the corners) shows http://127.0.0.1:8642/ (the page draws the
+A frameless Qt window with square corners and no rim shows http://127.0.0.1:8642/ (the page draws the
 glass and the window buttons when <html> has the class "shell"). Minimise sends it to the tray; close and the
 tray menu ask, then quit. One copy runs at a time: starting it again shows the window. The Art Lab server is started
 (sudo -n run-artlab) when it is not running. Nothing here starts at boot.
@@ -21,7 +21,7 @@ import sys
 import time
 
 from PyQt6.QtCore import QRect, QSettings, Qt, QTimer, QUrl
-from PyQt6.QtGui import QAction, QColor, QDesktopServices, QFont, QIcon, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap
+from PyQt6.QtGui import QAction, QColor, QDesktopServices, QFont, QIcon, QLinearGradient, QPainter, QPainterPath, QPixmap
 from PyQt6.QtNetwork import QLocalServer, QLocalSocket
 from PyQt6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile, QWebEngineScript
 from PyQt6.QtWebEngineWidgets import QWebEngineView
@@ -32,7 +32,7 @@ HOME = os.path.expanduser("~")
 ICON = os.path.join(HOME, ".local/share/icons/hicolor/256x256/apps/art-lab-black.png")  # name: install.sh
 SPLASH = os.path.join(HOME, ".local/share/artlab-app/splash.png")   # the big flask render; the icon if missing
 SOCKET = "artlab-app-%d" % os.getuid()
-RADIUS = 12   # window corners; 0 when maximised
+RADIUS = 0    # window corners: borderless, square
 GRIP = 6      # resize edge, px
 BG = QColor(9, 13, 26)   # solid; the page draws the glass look
 
@@ -199,8 +199,6 @@ class Window(QWidget):
         path = QPainterPath()
         path.addRoundedRect(0.5, 0.5, self.width() - 1, self.height() - 1, r, r)
         p.fillPath(path, BG)
-        p.setPen(QPen(QColor(255, 255, 255, 46), 1))
-        p.drawPath(path)
         a = self.splash_alpha
         if a <= 0:
             return
