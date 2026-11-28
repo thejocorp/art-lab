@@ -17,6 +17,6 @@ jobs:
       - name: Clippy
         run: cargo clippy --workspace -- -D warnings
       - name: Tests
-        run: cargo test --workspace -- --test-threads=2
+        run: cargo test --workspace -- --test-threads=1
       - name: Python worker tests
         run: python3 -m unittest workers/voicelab/test_worker.py
