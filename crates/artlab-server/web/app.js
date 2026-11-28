@@ -1308,9 +1308,39 @@
   // bottom; and a square of each flask's colour that opens the colour picker. Kept for the next visit; bench.js reads
   // the sliders and the wheel no longer sizes anything.
   const SIZES_KEY = 'artlab.vesselSizes';
+  // The panel is dragged by its title and folds down to it; where it sits and whether it is folded are kept
+  // too. It is pinned by its top left corner, so folding leaves the title under the pointer.
+  const PANEL_KEY = 'artlab.sizesPanel';
+  const panelState = () => JSON.parse(localStorage.getItem(PANEL_KEY) || '{}');
+  function placePanel(panel, { left, top }) {
+    if (left === undefined) return;
+    const r = panel.getBoundingClientRect();
+    Object.assign(panel.style, { right: 'auto', bottom: 'auto',
+      left: Math.round(Math.max(0, Math.min(left, innerWidth - r.width))) + 'px', top: Math.round(Math.max(0, Math.min(top, innerHeight - r.height))) + 'px' });
+  }
+  addEventListener('resize', () => { const panel = document.querySelector('.sizes'); if (panel) placePanel(panel, panelState()); });
   function sizePanel(m) {
     const sizes = JSON.parse(localStorage.getItem(SIZES_KEY) || '{}');
     const picker = colourPicker((vessel, hex) => lab.color(vessel, hex));
+    const state = panelState(), keep = () => localStorage.setItem(PANEL_KEY, JSON.stringify(state));
+    const moveTo = (left, top) => { placePanel(panel, { left, top }); state.left = parseFloat(panel.style.left); state.top = parseFloat(panel.style.top); keep(); };
+    const fold = el('button', { type: 'button', class: 'fold', 'aria-label': 'Sliders', 'aria-expanded': String(!state.min), onclick: () => {
+      if (state.left === undefined) { const r = panel.getBoundingClientRect(); moveTo(r.left, r.top); }
+      state.min = !state.min; keep();
+      panel.classList.toggle('min', state.min);
+      fold.setAttribute('aria-expanded', String(!state.min));
+      if (state.min && picker.box.matches(':popover-open')) picker.box.hidePopover();
+    } });
+    const head = el('div', { class: 'sizes-head' }, [el('span', { class: 'lab', text: 'Flasks' }), fold]);
+    // dragged by the title or the panel's rim, never by a control in it
+    const drag = e => {
+      if (e.button !== 0 || (e.target !== panel && !e.target.closest('.sizes-head')) || e.target.closest('button')) return;
+      const r = panel.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+      panel.setPointerCapture(e.pointerId);
+      panel.onpointermove = move => moveTo(move.clientX - dx, move.clientY - dy);
+      panel.onlostpointercapture = () => { panel.onpointermove = null; };
+      e.preventDefault();
+    };
     const slider = (id, label, min, max, value, keep) => el('input', { type: 'range', id, min, max, step: '0.01', value, 'aria-label': label + ' size',
       oninput: e => keep(e.target.value) });
     const flask = (key, name, vessel, max) => el('div', { class: 'size-row' }, [
@@ -1318,7 +1348,8 @@
       picker.square(vessel, name, m.VESSELS[vessel].color),
       slider('size-' + key, name, '0.6', max, sizes[key] || 1, value => { sizes[key] = +value; localStorage.setItem(SIZES_KEY, JSON.stringify(sizes)); })
     ]);
-    return el('div', { class: 'sizes', role: 'group', 'aria-label': 'Flask sizes and colours' }, [
+    const panel = el('div', { class: 'sizes' + (state.min ? ' min' : ''), role: 'group', 'aria-label': 'Flask sizes and colours', onpointerdown: drag }, [
+      head,
       flask('artlab', 'Art Lab', 'emblem', '2.2'),
       ...AREAS.map(([key, name, , vessel]) => flask(key, name, vessel, '1.8')),
       el('div', { class: 'size-row' }, [
@@ -1327,6 +1358,8 @@
       ]),
       picker.box
     ]);
+    new ResizeObserver(() => placePanel(panel, state)).observe(panel); // on screen when it opens, unfolds or the window shrinks
+    return panel;
   }
 
   // A colour picker in a popover: drag through saturation and brightness in the square and through the hues on the

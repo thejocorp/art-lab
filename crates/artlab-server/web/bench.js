@@ -796,6 +796,20 @@ export function startVessels(canvas, opts = {}) {
   renderer.toneMappingExposure = 1.24;
   renderer.setClearColor(0x000000, 0);
   renderer.autoClear = false;
+  // The Art Lab flask draws on a canvas of its own, at the screen's full rate while it moves; the shelf keeps its calm
+  // 30 ms beat. Without a second context the flask shares the shelf's canvas and its beat.
+  let emblemRenderer = renderer, emblemShown = false;
+  const emblemCanvas = document.getElementById('emblem-stage');
+  if (emblemCanvas) try {
+    emblemRenderer = new THREE.WebGLRenderer({ canvas: emblemCanvas, antialias: true, alpha: true, powerPreference: 'low-power' });
+    emblemRenderer.setPixelRatio(dpr);
+    emblemRenderer.outputColorSpace = THREE.SRGBColorSpace;
+    emblemRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+    emblemRenderer.toneMappingExposure = 1.24;
+    emblemRenderer.setClearColor(0x000000, 0);
+    emblemRenderer.autoClear = false;
+  } catch (e) { emblemRenderer = renderer; }
+  const fitRenderers = () => { for (const r of new Set([renderer, emblemRenderer])) { r.setPixelRatio(dpr); r.setSize(innerWidth, innerHeight, false); } };
 
   const scissorCam = new THREE.PerspectiveCamera(22, 1, 0.1, 60);
   const labCam = new THREE.PerspectiveCamera(26, 1, 0.1, 80);
@@ -894,7 +908,7 @@ export function startVessels(canvas, opts = {}) {
   // click breaks the glass and the grains fly up into the title over the étagère, which a drag turns, and a click on
   // the title mends the flask. The pointer parts the grains wherever they are.
   const emblemScene = new THREE.Scene();
-  emblemScene.environment = labScene.environment;
+  emblemScene.environment = emblemRenderer === renderer ? labScene.environment : new THREE.PMREMGenerator(emblemRenderer).fromScene(envRoomScene(), 0.03).texture;
   emblemScene.add(new THREE.AmbientLight('#b8c4e0', 0.5));
   const emblemKey = new THREE.DirectionalLight('#fff1d6', 2.4); emblemKey.position.set(-2, 3, 5); emblemScene.add(emblemKey);
   const emblemRim = new THREE.DirectionalLight('#9fd8ff', 1.4); emblemRim.position.set(3, 1, -4); emblemScene.add(emblemRim);
@@ -960,6 +974,9 @@ export function startVessels(canvas, opts = {}) {
 
   // The flask hangs from its neck: the neck follows the pointer while carried, glides home after a quiet while and
   // otherwise stays where it was left; gravity and the neck's own pull swing the body round it.
+  // Carried, the neck reaches half way to the hand in about 45 ms (it took 105); the stiffer pull's swing is scaled
+  // back by the square root of the stiffness ratio so a quick move does not fling it harder.
+  const CARRY_K = 1500, CARRY_SWING = 0.3 * Math.sqrt(260 / CARRY_K);
   function stepFlask(dt, t, now) {
     const e = emblem, f = e.flask, carried = !!e.drag;
     const home = !carried && now - e.touched > 3000;
@@ -975,14 +992,14 @@ export function startVessels(canvas, opts = {}) {
     e.settle += ((still ? 1 : 0) - e.settle) * (1 - Math.exp(-(still ? 1.6 : 14) * dt));
     const steps = Math.max(1, Math.ceil(dt / 0.006)), h = dt / steps;
     for (let i = 0; i < steps; i++) {
-      const target = carried ? e.drag.neck : home ? NECK : null, k = carried ? 260 : 9;
+      const target = carried ? e.drag.neck : home ? NECK : null, k = carried ? CARRY_K : 9;
       const acc = s1.copy(e.neckVel).multiplyScalar(target ? -2 * Math.sqrt(k) : -4);
       if (target) acc.addScaledVector(s2.copy(target).sub(e.neck), k);
       e.neckVel.addScaledVector(acc, h);
       e.neck.addScaledVector(e.neckVel, h);
       const arm = s2.copy(BULB).sub(NECK).applyQuaternion(f.quaternion);
       // a fling only half shakes it, so a fast throw swings it hard but never over the top
-      const swing = s3.crossVectors(arm, s4.copy(DOWN).addScaledVector(acc, -0.3)).divideScalar(arm.lengthSq());
+      const swing = s3.crossVectors(arm, s4.copy(DOWN).addScaledVector(acc, carried ? -CARRY_SWING : -0.3)).divideScalar(arm.lengthSq());
       swing.y -= e.neckVel.x * 1.2; // carried sideways it turns a little and shows its depth
       swing.addScaledVector(rotationVector(sq.copy(f.quaternion).invert().premultiply(sway), s4), carried ? 0.6 : 2.4);
       e.turn.addScaledVector(swing, h).multiplyScalar(Math.exp(-1.6 * h)).clampLength(0, 6);
@@ -1120,10 +1137,10 @@ export function startVessels(canvas, opts = {}) {
   // Draws the emblem over the whole canvas, its middle on the hero picture's box; the flat picture stays the fallback.
   function drawEmblem(t, now) {
     const hs = document.querySelector('.hello .hero-svg');
-    if (!emblem || !hs) return false;
+    if (!emblem || !hs) return hideEmblem();
     hs.parentElement.classList.add('is-3d');
     const r = hs.getBoundingClientRect(), e = emblem;
-    if (r.width < 8 || r.bottom < -innerHeight || r.top > 2 * innerHeight) return false;
+    if (r.width < 8 || r.bottom < -innerHeight || r.top > 2 * innerHeight) return hideEmblem();
     const dt = Math.min(0.05, Math.max(0, (now - e.last) / 1000));
     e.last = now;
     const goal = sizeOf('artlab');
@@ -1152,7 +1169,7 @@ export function startVessels(canvas, opts = {}) {
     grainU.uField.value.set(Math.max(0.26 * mark, 38 * dpr), Math.max(0.075 * mark, 14 * dpr));
     const glowAt = e.state === 'whole' || e.state === 'mending' ? s5.set(0, -0.1, 0).applyQuaternion(e.flask.quaternion).add(e.flask.position) : s5.set(0, e.titleY, 0);
     e.eye.lerp(s4.set(glowAt.x, glowAt.y, 0), reduced ? 1 : 1 - Math.exp(-(e.state === 'whole' ? 14 : 4) * dt));
-    e.glow.position.lerp(glowAt.setZ(-1.2), reduced ? 1 : 1 - Math.exp(-6 * dt));
+    e.glow.position.lerp(glowAt.setZ(-1.2), reduced ? 1 : 1 - Math.exp(-30 * dt));
     for (const gm of e.flask.userData.glassMats) { gm.uniforms.uHover.value = 0.4; gm.uniforms.uTime.value = t; }
     // The camera looks straight on at the flask (or the title) from in front of it, and its view is shifted so the plane
     // of the words keeps its place on the screen: carried to the screen's edge, the flask is still seen square on and
@@ -1164,11 +1181,18 @@ export function startVessels(canvas, opts = {}) {
     emblemCam.position.set(eyeX, eyeY, E / tan);
     emblemCam.lookAt(eyeX, eyeY, 0);
     emblemCam.updateProjectionMatrix();
-    renderer.setScissorTest(false);
-    renderer.setViewport(0, 0, innerWidth, innerHeight);
-    renderer.clearDepth();
-    renderer.render(emblemScene, emblemCam);
+    emblemRenderer.setScissorTest(false);
+    emblemRenderer.setViewport(0, 0, innerWidth, innerHeight);
+    if (emblemRenderer === renderer) renderer.clearDepth(); else emblemRenderer.clear();
+    emblemRenderer.render(emblemScene, emblemCam);
+    emblemShown = true;
     return busy;
+  }
+  // off the home its own canvas would keep the last flask on screen
+  function hideEmblem() {
+    if (emblemShown && emblemRenderer !== renderer) emblemRenderer.clear();
+    emblemShown = false;
+    return false;
   }
 
   // Is this screen point on the flask (or on the words, once broken)?
@@ -1208,7 +1232,8 @@ export function startVessels(canvas, opts = {}) {
     renderer.setRenderTarget(null);
   }
 
-  let needs = true, raf = 0, last = 0, prevTime = performance.now();
+  // needs: draw the shelf now; soon: on its next beat (a pointer move only tilts it a little)
+  let needs = true, soon = false, raf = 0, last = 0, prevTime = performance.now(), emblemBusy = true, emblemLast = 0, shelfBusy = false;
   let held = false, game = false, calm = false, mx = 0, my = 0;
   let domHover = '', rayHover = '', lastLayoutKey = '';
   const K = Math.tan(THREE.MathUtils.degToRad(11)), BASE = 0.94, TOP = 0.96;
@@ -1294,16 +1319,17 @@ export function startVessels(canvas, opts = {}) {
     const dt = Math.min(0.06, Math.max(0.001, (now - prevTime) / 1000));
     prevTime = now;
     let animatingHover = false;
+    const t = reduced || calm ? 20 : (now - t0) / 1000, forced = needs, shared = emblemRenderer === renderer;
+    // on its own canvas the flask no longer keeps the shelf drawing: the shelf draws for itself, a pointer move or a change
+    const drew = needs || (now - last >= 30 && (shared || running() || soon || shelfBusy));
 
-    if (now - last >= 30 || needs) {
-      last = now; needs = false;
+    if (drew) {
+      last = now; needs = false; soon = false;
       const curDpr = Math.min(devicePixelRatio || 1, 2);
       if (curDpr !== dpr || renderer.domElement.width !== Math.round(innerWidth * curDpr) || renderer.domElement.height !== Math.round(innerHeight * curDpr)) {
         dpr = curDpr;
-        renderer.setPixelRatio(dpr);
-        renderer.setSize(innerWidth, innerHeight, false);
+        fitRenderers();
       }
-      const t = reduced || calm ? 20 : (now - t0) / 1000;
       const px = calm ? 0 : mx, py = calm ? 0 : my;
 
       const desktopLab = !calm && matchMedia('(min-width: 721px)').matches;
@@ -1505,9 +1531,12 @@ export function startVessels(canvas, opts = {}) {
           scissorScene.remove(g);
         }
       }
-      if (drawEmblem(t, now)) animatingHover = true;
     }
-    if (running() || animatingHover) raf = requestAnimationFrame(frame);
+    if (drew) shelfBusy = animatingHover;
+    // every frame while a hand is on it or it still swings from one; its slow idle sway keeps the shelf's beat
+    const lively = emblem && (emblem.drag || emblem.state !== 'whole' || now - emblem.touched < 6000 || now - trail[(trailNext + TRAIL - 1) % TRAIL].at < TRAIL_LIFE * 1000);
+    if (shared ? drew : forced || lively || (emblemBusy && (drew || (!running() && now - emblemLast >= 30)))) { emblemLast = now; emblemBusy = drawEmblem(t, now); }
+    if (running() || shelfBusy || emblemBusy || soon) raf = requestAnimationFrame(frame);
   }
 
   function running() {
@@ -1516,8 +1545,7 @@ export function startVessels(canvas, opts = {}) {
   function tick() { if (!raf) raf = requestAnimationFrame(frame); }
   function size() {
     dpr = Math.min(devicePixelRatio || 1, 2);
-    renderer.setPixelRatio(dpr);
-    renderer.setSize(innerWidth, innerHeight, false);
+    fitRenderers();
     needs = true;
   }
 
@@ -1552,7 +1580,7 @@ export function startVessels(canvas, opts = {}) {
     my = e.clientY / innerHeight - 0.5;
     if (emblem) stampTrail(e.clientX, e.clientY);
     updateHoverFromPointer(e.clientX, e.clientY, e.target);
-    if (!calm) { needs = true; tick(); }
+    if (!calm) { soon = true; tick(); }
   }, { passive: true });
   // A press on the emblem carries it (a click without moving breaks or mends it); anywhere else on the home a drag
   // turns the étagère. Neither opens the area the pointer is let go on.
@@ -1584,7 +1612,8 @@ export function startVessels(canvas, opts = {}) {
       if (emblem.state === 'whole') carry.neck.copy(carry.from).add(corner.set((e.clientX - carry.x) / emblem.ppu, -(e.clientY - carry.y) / emblem.ppu, 0));
       else if (emblem.state === 'broken') turnTitle(carry, e.clientX, e.clientY);
       emblem.touched = performance.now();
-      needs = true; tick();
+      if (emblemRenderer === renderer) needs = true;
+      tick();
       return;
     }
     if (carried) {
