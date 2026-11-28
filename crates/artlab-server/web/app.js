@@ -1295,14 +1295,127 @@
             el('h1', { class: 'sr-only', text: 'Art Lab' }),
             heroEmblem()
           ]),
-          row,
-          // the shelf's size, kept for the next visit (bench.js reads it)
-          el('input', { type: 'range', class: 'shelf-size', id: 'shelf-size', min: '0.75', max: '1.15', step: '0.01', 'aria-label': 'Shelf size', title: 'Shelf size',
-            value: localStorage.getItem('artlab-shelf-size') || '1', oninput: e => localStorage.setItem('artlab-shelf-size', e.target.value) })
+          row
         ])
       };
       main.replaceChildren(bench.box);
+      const box = bench.box;
+      labLoading?.then(m => { if (m && lab) box.append(sizePanel(m)); });
     }
+  }
+
+  // A slider for each flask's size, stacked: the Art Lab flask on top, the nine areas, the shelf at the
+  // bottom; and a square of each flask's colour that opens the colour picker. Kept for the next visit; bench.js reads
+  // the sliders and the wheel no longer sizes anything.
+  const SIZES_KEY = 'artlab.vesselSizes';
+  function sizePanel(m) {
+    const sizes = JSON.parse(localStorage.getItem(SIZES_KEY) || '{}');
+    const picker = colourPicker((vessel, hex) => lab.color(vessel, hex));
+    const slider = (id, label, min, max, value, keep) => el('input', { type: 'range', id, min, max, step: '0.01', value, 'aria-label': label + ' size',
+      oninput: e => keep(e.target.value) });
+    const flask = (key, name, vessel, max) => el('div', { class: 'size-row' }, [
+      el('span', { class: 'lab', text: name, 'aria-hidden': 'true' }),
+      picker.square(vessel, name, m.VESSELS[vessel].color),
+      slider('size-' + key, name, '0.6', max, sizes[key] || 1, value => { sizes[key] = +value; localStorage.setItem(SIZES_KEY, JSON.stringify(sizes)); })
+    ]);
+    return el('div', { class: 'sizes', role: 'group', 'aria-label': 'Flask sizes and colours' }, [
+      flask('artlab', 'Art Lab', 'emblem', '2.2'),
+      ...AREAS.map(([key, name, , vessel]) => flask(key, name, vessel, '1.8')),
+      el('div', { class: 'size-row' }, [
+        el('span', { class: 'lab', text: 'Shelf', 'aria-hidden': 'true' }), el('span'),
+        slider('shelf-size', 'Shelf', '0.75', '1.15', localStorage.getItem('artlab-shelf-size') || '1', value => localStorage.setItem('artlab-shelf-size', value))
+      ]),
+      picker.box
+    ]);
+  }
+
+  // A colour picker in a popover: drag through saturation and brightness in the square and through the hues on the
+  // bar, or type a hex code. Every change reaches onPick at once.
+  const hsvToHex = (h, s, v) => '#' + [5, 3, 1].map(n => {
+    const k = (n + h / 60) % 6;
+    return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1)))).toString(16).padStart(2, '0');
+  }).join('');
+  function hexToHsv(hex) {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255), v = Math.max(r, g, b), c = v - Math.min(r, g, b);
+    const h = c && (v === r ? (g - b) / c : v === g ? 2 + (b - r) / c : 4 + (r - g) / c);
+    return [(h * 60 + 360) % 360, v && c / v, v];
+  }
+  // '#abc', 'abc', '#aabbcc' or 'aabbcc' to '#aabbcc'; anything else to ''
+  const readHex = text => {
+    const t = text.trim().replace(/^#/, '').toLowerCase();
+    return /^[0-9a-f]{6}$/.test(t) ? '#' + t : /^[0-9a-f]{3}$/.test(t) ? '#' + [...t].map(d => d + d).join('') : '';
+  };
+  function colourPicker(onPick) {
+    let target = null, hsv = [0, 0, 1];
+    const title = el('p', { class: 'lab picker-name' });
+    const dot = el('span', { class: 'sv-dot' });
+    const field = el('div', { class: 'sv', tabindex: '0', role: 'slider', 'aria-label': 'Saturation and brightness', 'aria-valuemin': '0', 'aria-valuemax': '100' }, [dot]);
+    const hue = el('input', { type: 'range', class: 'hue', min: '0', max: '360', step: '1', 'aria-label': 'Hue' });
+    const now = el('span', { class: 'now', 'aria-hidden': 'true' });
+    const hex = el('input', { type: 'text', class: 'hex', maxlength: '7', spellcheck: 'false', autocomplete: 'off', 'aria-label': 'Hex colour' });
+    const box = el('div', { class: 'picker', id: 'hue-picker', popover: 'auto', role: 'dialog', 'aria-label': 'Colour' },
+      [title, field, hue, el('div', { class: 'hex-row' }, [now, hex])]);
+    function show(fromHex) {
+      const colour = hsvToHex(...hsv);
+      box.style.setProperty('--hue', hsv[0]);
+      box.style.setProperty('--s', hsv[1]);
+      box.style.setProperty('--v', hsv[2]);
+      box.style.setProperty('--colour', colour);
+      hue.value = Math.round(hsv[0]);
+      field.setAttribute('aria-valuenow', Math.round(hsv[1] * 100));
+      field.setAttribute('aria-valuetext', `saturation ${Math.round(hsv[1] * 100)} %, brightness ${Math.round(hsv[2] * 100)} %`);
+      if (!fromHex) { hex.value = colour; hex.removeAttribute('aria-invalid'); }
+      return colour;
+    }
+    function pick(fromHex) {
+      const colour = show(fromHex);
+      target.square.style.setProperty('--swatch', colour);
+      target.square.dataset.colour = colour;
+      onPick(target.vessel, colour);
+    }
+    const fromPointer = e => {
+      const r = field.getBoundingClientRect();
+      hsv[1] = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+      hsv[2] = Math.min(1, Math.max(0, 1 - (e.clientY - r.top) / r.height));
+      pick();
+    };
+    field.addEventListener('pointerdown', e => { field.setPointerCapture(e.pointerId); field.focus(); fromPointer(e); });
+    field.addEventListener('pointermove', e => { if (field.hasPointerCapture(e.pointerId)) fromPointer(e); });
+    field.addEventListener('keydown', e => {
+      const step = e.shiftKey ? 0.1 : 0.01, move = { ArrowLeft: [1, -step], ArrowRight: [1, step], ArrowDown: [2, -step], ArrowUp: [2, step] }[e.key];
+      if (!move) return;
+      e.preventDefault();
+      hsv[move[0]] = Math.min(1, Math.max(0, hsv[move[0]] + move[1]));
+      pick();
+    });
+    hue.addEventListener('input', () => { hsv[0] = +hue.value; pick(); });
+    hex.addEventListener('input', () => {
+      const colour = readHex(hex.value);
+      if (colour) { hex.removeAttribute('aria-invalid'); hsv = hexToHsv(colour); pick(true); }
+      else hex.setAttribute('aria-invalid', 'true');
+    });
+    hex.addEventListener('change', () => show());
+    box.addEventListener('toggle', e => target?.square.classList.toggle('open', e.newState === 'open'));
+    // no single area keys while the picker has the focus (app keydown); Escape still closes it
+    box.addEventListener('keydown', e => { if (e.key !== 'Escape') e.stopPropagation(); });
+    function square(vessel, name, colour) {
+      const button = el('button', { type: 'button', class: 'swatch', popovertarget: 'hue-picker', 'aria-label': name + ' colour', title: name + ' colour',
+        'data-colour': colour, style: '--swatch:' + colour });
+      // a click on another square while the picker is open moves it there instead of closing it
+      button.addEventListener('click', e => {
+        if (box.matches(':popover-open') && target?.square !== button) { e.preventDefault(); target.square.classList.remove('open'); button.classList.add('open'); }
+        else if (box.matches(':popover-open')) return;
+        target = { vessel, square: button };
+        title.textContent = name;
+        hsv = hexToHsv(button.dataset.colour);
+        show();
+        const r = button.getBoundingClientRect();
+        box.style.right = `${Math.round(innerWidth - r.left + 14)}px`;
+        box.style.bottom = `${Math.max(8, Math.round(innerHeight - r.bottom - 10))}px`;
+      });
+      return button;
+    }
+    return { box, square };
   }
 
   // the keys, when no text field has the focus: 1 to 9 the areas, J Jobs, S System, / Search
@@ -1335,6 +1448,20 @@
       else { lab.calm(current.studio !== 'home'); lab.hold(!loggedIn); }
       return m;
     }).catch(() => { root.classList.add('no-webgl'); canvas.hidden = true; });
+  }
+
+  // the rooms' sky (sky.js): a starfield, all in one colour; '' hides it. Without WebGL 2 a room
+  // keeps the painted star tiles.
+  let skyLoading = null;
+  function sky(colour) {
+    if (!colour && !skyLoading) return;
+    skyLoading ||= import('./sky.js').then(m => m.startSky(document.getElementById('sky'))).catch(() => null);
+    skyLoading.then(s => {
+      root.classList.toggle('sky', !!s && !!colour);
+      if (!s) return;
+      if (colour) s.tint(colour);
+      s.show(!!colour);
+    });
   }
 
   // ---- routing: the areas, their rooms, and the old routes ----------------
@@ -1419,14 +1546,19 @@
       tools.hidden = true; roomtop.hidden = true; root.classList.remove('in-room', 'on-home');
       if (drawer.open) drawer.close();
       vessels('');
+      sky('');
       document.title = 'Log in - Art Lab';
       screenLogin(); return;
     }
     tools.hidden = false;
     showStudio(where.studio, where.room);
     vessels(where.studio === 'home' ? 'home' : 'room');
-    // the area takes the colour of the liquid in its vessel
-    labLoading?.then(m => root.style.setProperty('--area', m?.VESSELS[AREA_VESSELS[where.studio]]?.color || ''));
+    // the area takes the colour of the liquid in its vessel, and its sky the same colour for every star
+    labLoading?.then(m => {
+      const colour = m?.VESSELS[AREA_VESSELS[where.studio]]?.color || '';
+      root.style.setProperty('--area', colour);
+      sky(where.studio === 'home' ? '' : colour || '#eef2ff');
+    });
     try {
       if (where.studio === 'home') await screenHome();
       else if (h.startsWith('#/c/')) await screenCharacter(decodeURIComponent(h.slice(4)));

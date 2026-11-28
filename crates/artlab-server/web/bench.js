@@ -29,6 +29,10 @@ export const VESSELS = {
   }), [0.21, 0.29], [0.165, 0.35], [0.146, 0.42], [0.146, 0.86], [0.17, 0.94], [0.219, 1]] },
   kjeldahl:    { glb: 'kjeldahl',    level: -0.56, color: '#e06c88', shape: [...sphere(-0.62, 0.38, 16).slice(0, 14), [0.13, -0.2], [0.13, 0.94], [0.2, 1]] },
 };
+// the colours picked on the home (app.js), kept for the next visit
+const COLORS_KEY = 'artlab.vesselColors';
+for (const [name, hex] of Object.entries(JSON.parse(localStorage.getItem(COLORS_KEY) || '{}')))
+  if (VESSELS[name] && /^#[0-9a-f]{6}$/i.test(hex)) VESSELS[name].color = hex;
 
 // ---------- 2. shaders ----------
 const ENV = `
@@ -124,7 +128,7 @@ void main(){
         vec3 rr = reflect(rd, mN);
         vec3 envC = envLight(rr, uHover);
         float fres = pow(1.0 - max(0.0, dot(-rd, mN)), 3.0);
-        vec3 rimC = mix(mix(vec3(0.78, 0.86, 0.98), uTint, 0.35), mix(uTint, vec3(1.0, 0.88, 0.60), 0.55), uHover);
+        vec3 rimC = mix(mix(vec3(0.86), uTint, 0.5), mix(uTint, vec3(1.0), 0.45), uHover);
         surfCol = envC * (0.30 + 0.48 * fres) + rimC * rim * (0.26 + 0.36 * uHover);
       }
     }
@@ -158,7 +162,7 @@ void main(){
     float wFacing = abs(dot(wN, -rd));
     edgeAA = smoothstep(0.015, 0.16, wFacing);
     float wallFres = pow(1.0 - clamp(wFacing, 0.0, 1.0), 2.8);
-    surfCol = mix(uTint * 0.28, mix(uTint, vec3(1.0, 0.86, 0.54), 0.35), uHover) * wallFres * (0.48 + 0.38 * uHover);
+    surfCol = mix(uTint * 0.28, mix(uTint, vec3(1.0), 0.3), uHover) * wallFres * (0.48 + 0.38 * uHover);
   }
 
   // Depth of the point the ray enters, not of the bounding cylinder, so a stand ring or letter in front of the glass stays in front.
@@ -179,9 +183,10 @@ void main(){
     acc += galaxy(g * 1.25) * dt / size;
   }
 
-  vec3 baseHue = mix(vec3(0.22, 0.24, 0.34), uTint, 0.48 + 0.52 * uHover);
-  vec3 core = baseHue * (0.42 + acc * (2.3 + 1.15 * uHover)) + mix(uTint, vec3(1.0, 0.94, 0.80), 0.55) * min(acc * acc * 0.55, 0.52);
+  // the picked colour itself, darker at rest; a bright spot only ever clips toward the colour's own hue
+  vec3 core = uTint * (0.62 + 0.38 * uHover) * (0.42 + acc * (2.3 + 1.15 * uHover)) + mix(uTint, vec3(1.0), 0.45) * min(acc * acc * 0.55, 0.52);
   vec3 rgb = surfCol + core;
+  rgb /= max(1.0, max(rgb.r, max(rgb.g, rgb.b)));
   gl_FragColor = sRGBTransferEOTF(vec4(rgb, edgeAA * 0.94));
   #include <colorspace_fragment>
 }`;
@@ -194,8 +199,11 @@ void main(){
 }`;
 const STAR_FRAG = `uniform vec3 uColor; varying float vA;
 void main(){
-  float a = smoothstep(0.5, 0.0, length(gl_PointCoord - 0.5));
-  gl_FragColor = vec4(uColor * (a * a * vA), 0.0);
+  // a bright core in a soft halo, in the picked colour; at most the colour itself, so it never clips to white
+  vec2 q = gl_PointCoord - 0.5;
+  float d2 = dot(q, q) * 4.0;
+  float a = (exp(-d2 * 10.0) + 0.24 * exp(-d2 * 2.6)) * (1.0 - smoothstep(0.6, 1.0, d2)) * vA;
+  gl_FragColor = vec4(uColor * min(a, 1.0), 0.0);
 }`;
 
 // The glass étagère in world units: three shelves (top surfaces at ys), the camera turns around it.
@@ -439,8 +447,7 @@ function makeVessel(name, mesh) {
   sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   sg.setAttribute('aSize', new THREE.Float32BufferAttribute(size, 1));
   sg.setAttribute('aSeed', new THREE.Float32BufferAttribute(seed, 1));
-  const starCol = new THREE.Color(v.color || '#ffffff').lerp(new THREE.Color('#ffffff'), 0.55);
-  const starU = { uTime: { value: 0 }, uPx: { value: 1 }, uColor: { value: new THREE.Vector3(starCol.r, starCol.g, starCol.b) } };
+  const starU = { uTime: { value: 0 }, uPx: { value: 1 }, uColor: { value: srgb(v.color || '#ffffff') } };
   const stars = new THREE.Points(sg, new THREE.ShaderMaterial({ uniforms: starU, vertexShader: STAR_VERT, fragmentShader: STAR_FRAG, ...ADD }));
   group.add(stars);
 
@@ -617,15 +624,16 @@ void main() {
   vLight = 0.7 + 0.6 * clamp(0.5 + (mv.z + uFar) * 1.2, 0.0, 1.0);
   gl_PointSize = uSize * (0.78 + 0.44 * seed.x) * (1.0 + vShove * 0.35) * clamp(uFar / -mv.z, 0.6, 1.5);
 }`;
-const GRAIN_FRAG = `uniform vec3 uGold, uPale, uCool, uLit;
+const GRAIN_FRAG = `uniform vec3 uGold, uPale;
 varying float vTone, vShove, vLight;
 void main() {
   // a soft core and a wide halo inside the point's circle: a glowing dot, never a square
   float d = min(length(gl_PointCoord - 0.5) * 2.0, 1.0), halo = 1.0 - smoothstep(0.0, 1.0, d);
   float a = 1.0 - smoothstep(0.0, 0.62, d) + halo * halo * 0.35 * (1.0 + 1.5 * vShove);
   if (a <= 0.002) discard;
-  vec3 col = mix(mix(uGold, uPale, vTone * 0.7), uCool, step(0.9, vTone) * 0.7) * vLight;
-  gl_FragColor = vec4(mix(col, uLit, vShove * 0.6), clamp(a * (1.0 + vShove * 0.5), 0.0, 1.0));
+  vec3 col = mix(mix(uGold, uPale, vTone), uPale, vShove * 0.6) * vLight;
+  col /= max(1.0, max(col.r, max(col.g, col.b))); // lit grains brighten toward the colour's own hue, never past it
+  gl_FragColor = vec4(col, clamp(a * (1.0 + vShove * 0.5), 0.0, 1.0));
   #include <colorspace_fragment>
 }`;
 
@@ -896,7 +904,7 @@ export function startVessels(canvas, opts = {}) {
   const grainU = {
     uSize: { value: 5 }, uTime: { value: 0 }, uFar: { value: 6 }, uRes: { value: new THREE.Vector2(1, 1) }, uField: { value: new THREE.Vector2(1, 0) },
     uTrail: { value: Array.from({ length: TRAIL }, () => new THREE.Vector3(0, 0, -1)) },
-    uGold: { value: new THREE.Color('#e2ad44') }, uPale: { value: new THREE.Color('#f6e7c4') }, uCool: { value: new THREE.Color('#9fd8ff') }, uLit: { value: new THREE.Color('#fff4dc') }
+    uGold: { value: new THREE.Color(VESSELS.emblem.color) }, uPale: { value: new THREE.Color(VESSELS.emblem.color).lerp(new THREE.Color('#ffffff'), 0.4) }
   };
   const trail = Array.from({ length: TRAIL }, () => ({ x: 0, y: 0, at: -1e9 }));
   let emblem = null, trailNext = 0, trailLast = null;
@@ -934,14 +942,14 @@ export function startVessels(canvas, opts = {}) {
     const shards = new THREE.Group();
     shards.visible = false;
     shards.add(...pieces);
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDiscTexture([[0, 'rgba(226,173,68,0.42)'], [0.5, 'rgba(124,150,214,0.12)'], [1, 'rgba(7,6,13,0)']]), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDiscTexture([[0, 'rgba(255,255,255,0.42)'], [0.5, 'rgba(255,255,255,0.1)'], [1, 'rgba(255,255,255,0)']]), color: VESSELS.emblem.color, toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     glow.position.set(0, -0.1, -1.2); glow.scale.set(2.5, 2.5, 1); glow.renderOrder = 1;
     const root = new THREE.Group();
     root.add(glow, flask, shards, grains);
     emblemScene.add(root);
     emblem = { root, flask, shards, pieces, glow, grains, count, rest, text, pool, seed, pos, vel: new Float32Array(count * 3),
-      state: 'whole', progress: 0, scale: 1, scaleTarget: 1, neck: NECK.clone(), neckVel: new THREE.Vector3(), turn: new THREE.Vector3(),
-      settle: 1, stir: 0, stirAmt: 0, drag: null, touched: -1e9, last: 0, down: new THREE.Vector3(0, -1, 0), ppu: 0,
+      state: 'whole', progress: 0, scale: 1, neck: NECK.clone(), neckVel: new THREE.Vector3(), turn: new THREE.Vector3(),
+      settle: 1, stir: 0, stirAmt: 0, eye: new THREE.Vector3(0, -0.1, 0), drag: null, touched: -1e9, last: 0, down: new THREE.Vector3(0, -1, 0), ppu: 0,
       textHalf: line[5] + widths[5] * TEXT_CAP / 2 + 0.12, titleY: TEXT_Y, title: { yaw: 0, pitch: 0, vyaw: 0, vpitch: 0 } };
     lastLayoutKey = ''; needs = true; tick();
   });
@@ -1118,14 +1126,15 @@ export function startVessels(canvas, opts = {}) {
     if (r.width < 8 || r.bottom < -innerHeight || r.top > 2 * innerHeight) return false;
     const dt = Math.min(0.05, Math.max(0, (now - e.last) / 1000));
     e.last = now;
-    e.scale += (e.scaleTarget - e.scale) * (reduced ? 1 : 1 - Math.exp(-12 * dt));
+    const goal = sizeOf('artlab');
+    e.scale += (goal - e.scale) * (reduced ? 1 : 1 - Math.exp(-12 * dt));
     e.root.scale.setScalar(e.scale);
     const E = Math.max(1.12, 0.78 * r.height / r.width), tan = Math.tan(THREE.MathUtils.degToRad(11));
     e.ppu = r.height / (2 * E) * e.scale;
     // the title sits in the free band between the header and the tops of the vessels, measured while the étagère faces front
     if (slotsTop === Infinity) e.titleY = TEXT_Y;
     else if (Math.abs(fwd.z) > 0.95) e.titleY = (r.top + r.height / 2 - (barBottom + slotsTop) / 2) / e.ppu;
-    let busy = Math.abs(e.scaleTarget - e.scale) > 0.001;
+    let busy = Math.abs(goal - e.scale) > 0.001;
     busy = (e.state === 'whole' ? stepFlask(dt, t, now) : stepBreak(dt)) || busy;
     busy = stepGrains(dt) || busy;
     trail.forEach((m, k) => {
@@ -1142,14 +1151,18 @@ export function startVessels(canvas, opts = {}) {
     const mark = (e.state === 'whole' || e.state === 'mending' ? 1.3 : 2 * e.textHalf) * e.ppu * dpr;
     grainU.uField.value.set(Math.max(0.26 * mark, 38 * dpr), Math.max(0.075 * mark, 14 * dpr));
     const glowAt = e.state === 'whole' || e.state === 'mending' ? s5.set(0, -0.1, 0).applyQuaternion(e.flask.quaternion).add(e.flask.position) : s5.set(0, e.titleY, 0);
+    e.eye.lerp(s4.set(glowAt.x, glowAt.y, 0), reduced ? 1 : 1 - Math.exp(-(e.state === 'whole' ? 14 : 4) * dt));
     e.glow.position.lerp(glowAt.setZ(-1.2), reduced ? 1 : 1 - Math.exp(-6 * dt));
     for (const gm of e.flask.userData.glassMats) { gm.uniforms.uHover.value = 0.4; gm.uniforms.uTime.value = t; }
-    // the camera looks straight on from in front of the box; its view is shifted so the middle of the frame lands there
+    // The camera looks straight on at the flask (or the title) from in front of it, and its view is shifted so the plane
+    // of the words keeps its place on the screen: carried to the screen's edge, the flask is still seen square on and
+    // keeps its shape, where one camera at the box saw it from the side through the wide view and stretched it.
+    const perUnit = r.height / (2 * E), eyeX = e.eye.x * e.scale, eyeY = e.eye.y * e.scale;
     emblemCam.fov = 2 * THREE.MathUtils.radToDeg(Math.atan(tan * innerHeight / r.height));
     emblemCam.aspect = innerWidth / innerHeight;
-    emblemCam.setViewOffset(innerWidth, innerHeight, innerWidth / 2 - (r.left + r.width / 2), innerHeight / 2 - (r.top + r.height / 2), innerWidth, innerHeight);
-    emblemCam.position.set(0, 0, E / tan);
-    emblemCam.lookAt(0, 0, 0);
+    emblemCam.setViewOffset(innerWidth, innerHeight, innerWidth / 2 - (r.left + r.width / 2) - eyeX * perUnit, innerHeight / 2 - (r.top + r.height / 2) + eyeY * perUnit, innerWidth, innerHeight);
+    emblemCam.position.set(eyeX, eyeY, E / tan);
+    emblemCam.lookAt(eyeX, eyeY, 0);
     emblemCam.updateProjectionMatrix();
     renderer.setScissorTest(false);
     renderer.setViewport(0, 0, innerWidth, innerHeight);
@@ -1201,9 +1214,10 @@ export function startVessels(canvas, opts = {}) {
   const K = Math.tan(THREE.MathUtils.degToRad(11)), BASE = 0.94, TOP = 0.96;
   const t0 = performance.now();
   const labActiveVessels = [];
-  // one click picks a vessel (the wheel then sizes it, a second click opens its area); a drag carries it
   const standPose = new THREE.Matrix4(), standTurn = new THREE.Euler();
-  const SIZES_KEY = 'artlab.vesselSizes', sizes = JSON.parse(localStorage.getItem(SIZES_KEY) || '{}'), ZERO = new THREE.Vector3();
+  // each flask's size comes from its slider on the home (app.js keeps them), 1 while the home is not shown
+  const sizeOf = key => +(document.getElementById('size-' + key)?.value || 1), ZERO = new THREE.Vector3();
+  // one click picks a vessel, a second click opens its area; a drag carries it
   let selected = '', carried = null;
   // critically damped spring, exact for any step
   function springTo(p, v, target, w, dt) {
@@ -1362,9 +1376,10 @@ export function startVessels(canvas, opts = {}) {
           else if (goal) springTo(ud.off, ud.offVel, goal, carry ? 16 : 3, dt);
           else ud.off.addScaledVector(ud.offVel.multiplyScalar(Math.exp(-4 * dt)), dt);
           ud.lean += (THREE.MathUtils.clamp(-ud.offVel.x * 0.12, -0.5, 0.5) - ud.lean) * ease;
-          ud.size += ((sizes[slot.dataset.area] || 1) - ud.size) * ease;
+          const sizeGoal = sizeOf(slot.dataset.area);
+          ud.size += (sizeGoal - ud.size) * ease;
           if (carry || ud.offVel.lengthSq() > 1e-6 || ud.off.lengthSq() > 1e-6 || Math.abs(ud.lean) > 1e-3) animatingHover = true;
-          if (Math.abs((sizes[slot.dataset.area] || 1) - ud.size) > 0.002) animatingHover = true;
+          if (Math.abs(sizeGoal - ud.size) > 0.002) animatingHover = true;
           const baseScale = Math.min(UNIT.clear * (slot.dataset.area === 'live' ? 0.27 : 0.36), (sp.w * 0.40) / Math.max(0.55, ud.w)) * ud.size;
           const curScale = baseScale * (1.0 + h * 0.10 - d * 0.04);
           g.rotation.set(h * 0.06, (reduced ? 0 : Math.sin(t * 0.24 + ud.phase) * 0.30) + ud.spin, ud.lean, 'ZXY');
@@ -1447,9 +1462,11 @@ export function startVessels(canvas, opts = {}) {
         renderer.setViewport(0, 0, innerWidth, innerHeight);
         renderer.clear();
         renderer.setScissorTest(true);
+        // the header has no background in a room, so a vessel scrolled under it is cut at its foot
+        const headerFoot = document.querySelector('.top')?.getBoundingClientRect().bottom || 0;
         for (const a of document.querySelectorAll('.cw-vessel[data-vessel]')) {
           const r = a.getBoundingClientRect();
-          if (r.bottom < 0 || r.top > innerHeight || r.width < 4) continue;
+          if (r.bottom < headerFoot || r.top > innerHeight || r.width < 4) continue;
           const g = want(a.dataset.vessel);
           if (!g) continue;
           const u = g.userData;
@@ -1483,7 +1500,7 @@ export function startVessels(canvas, opts = {}) {
           g.updateMatrixWorld(true);
           u.liqU.uCam.value.copy(u.liquid.worldToLocal(camVec.copy(scissorCam.position)));
           renderer.setViewport(r.left, innerHeight - r.bottom, r.width, r.height);
-          renderer.setScissor(r.left, innerHeight - r.bottom, r.width, r.height);
+          renderer.setScissor(r.left, innerHeight - r.bottom, r.width, r.bottom - Math.max(r.top, headerFoot));
           renderer.render(scissorScene, scissorCam);
           scissorScene.remove(g);
         }
@@ -1526,7 +1543,7 @@ export function startVessels(canvas, opts = {}) {
   }
 
   addEventListener('resize', () => { size(); tick(); });
-  addEventListener('scroll', () => { needs = true; tick(); }, { passive: true });
+  addEventListener('scroll', () => { needs = true; tick(); }, { passive: true, capture: true }); // a room scrolls its .shell, not the page
   document.addEventListener('visibilitychange', tick);
   addEventListener('focus', tick);
   addEventListener('blur', tick);
@@ -1540,7 +1557,7 @@ export function startVessels(canvas, opts = {}) {
   // A press on the emblem carries it (a click without moving breaks or mends it); anywhere else on the home a drag
   // turns the étagère. Neither opens the area the pointer is let go on.
   addEventListener('pointerdown', e => {
-    if (e.button !== 0 || calm) return;
+    if (e.button !== 0 || calm || e.target.closest?.('.sizes')) return;
     if (overEmblem(e.clientX, e.clientY)) {
       emblem.drag = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, t: performance.now(), moved: false, from: emblem.neck.clone(), neck: emblem.neck.clone() };
       emblem.touched = performance.now();
@@ -1548,7 +1565,7 @@ export function startVessels(canvas, opts = {}) {
       e.preventDefault();
       return;
     }
-    if (!labActiveVessels.length || !e.target.closest?.('.home') || e.target.closest('.shelf-size')) return;
+    if (!labActiveVessels.length || !e.target.closest?.('.home')) return;
     const area = e.target.closest('.slot[data-area]')?.dataset.area || rayHover, g = labActiveVessels.find(x => x.area === area)?.g;
     if (g) {
       const ud = g.userData, perPx = 2 * g.position.distanceTo(labCam.position) * Math.tan(THREE.MathUtils.degToRad(labCam.fov / 2)) / innerHeight;
@@ -1627,7 +1644,7 @@ export function startVessels(canvas, opts = {}) {
   // On the étagère a click picks a vessel and a second click on it opens its area (the link's own click, so a key
   // works the same); a click beside the vessels lets the pick go. The pointer may be on a vessel its link misses.
   addEventListener('click', e => {
-    if (calm || !labActiveVessels.length || !e.target.closest?.('.home') || e.target.closest('.shelf-size')) return;
+    if (calm || !labActiveVessels.length || !e.target.closest?.('.home') || e.target.closest('.sizes')) return;
     const link = e.target.closest('.slot[data-area]'), area = link?.dataset.area || rayHover;
     if (area && area === selected) { if (!link) document.querySelector(`.slot[data-area="${area}"]`)?.click(); return; }
     if (link) e.preventDefault();
@@ -1635,19 +1652,7 @@ export function startVessels(canvas, opts = {}) {
     needs = true; tick();
   });
   addEventListener('keydown', e => { if (e.key === 'Escape' && selected) { selected = ''; needs = true; tick(); } });
-  // the wheel sizes the emblem under the pointer, or else the picked vessel (kept for the next visit)
-  addEventListener('wheel', e => {
-    const onEmblem = overEmblem(e.clientX, e.clientY);
-    if (!onEmblem && (!selected || calm || !e.target.closest?.('.home'))) return;
-    e.preventDefault();
-    if (onEmblem) emblem.scaleTarget = THREE.MathUtils.clamp(emblem.scaleTarget * Math.exp(-e.deltaY * 0.0012), 0.6, 2.2);
-    else {
-      sizes[selected] = THREE.MathUtils.clamp((sizes[selected] || 1) * Math.exp(-e.deltaY * 0.0012), 0.6, 1.8);
-      localStorage.setItem(SIZES_KEY, JSON.stringify(sizes));
-    }
-    needs = true; tick();
-  }, { passive: false });
-  addEventListener('input', e => { if (e.target.id === 'shelf-size') { needs = true; tick(); } });
+  addEventListener('input', e => { if (e.target.closest?.('.sizes')) { needs = true; tick(); } });
   document.addEventListener('focusin', e => {
     const slot = e.target?.closest?.('.slot[data-area]');
     if (slot) { domHover = slot.dataset.area; needs = true; tick(); }
@@ -1662,6 +1667,17 @@ export function startVessels(canvas, opts = {}) {
   return {
     hold(v) { held = !!v; if (!held) size(); tick(); },
     setGame(v) { game = !!v; tick(); },
-    calm(v) { calm = !!v; if (calm) selected = ''; needs = true; tick(); }
+    calm(v) { calm = !!v; if (calm) selected = ''; needs = true; tick(); },
+    // a new liquid colour for one vessel, kept for the next visit; the Art Lab flask's is the colour of its letters
+    color(name, hex) {
+      VESSELS[name].color = hex;
+      const saved = JSON.parse(localStorage.getItem(COLORS_KEY) || '{}');
+      saved[name] = hex;
+      localStorage.setItem(COLORS_KEY, JSON.stringify(saved));
+      const ud = vessels[name]?.userData;
+      if (ud) { ud.tintVec.copy(srgb(hex)); ud.starU.uColor.value.copy(srgb(hex)); }
+      if (name === 'emblem') { grainU.uGold.value.set(hex); grainU.uPale.value.set(hex).lerp(new THREE.Color('#ffffff'), 0.4); emblem?.glow.material.color.set(hex); }
+      needs = true; tick();
+    }
   };
 }

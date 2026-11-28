@@ -102,6 +102,16 @@ img { display: block; max-width: 100%; }
 .skip { position: absolute; left: var(--s-4); top: -60px; z-index: 20; background: var(--accent); color: var(--accent-ink); padding: var(--s-2) var(--s-3); border-radius: var(--r-pill); }
 .skip:focus { top: var(--s-2); }
 
+/* the rooms: the starfield (sky.js) all round, every star in the area's colour. The
+   header has no background of its own there, so the page scrolls in .shell below it, never under it. */
+#sky { position: fixed; inset: 0; z-index: -1; display: block; width: 100%; height: 100%; pointer-events: none; }
+html.sky { height: 100%; overflow: hidden; background: #04060f; }
+html.sky body { height: 100%; overflow: hidden; background: none; }
+html.sky .top { background: none; }
+html.sky .shell { height: calc(100vh - var(--rail-h)); overflow-y: auto; overscroll-behavior: contain; }
+/* text scrolling up fades out under the open header instead of cutting off */
+html.sky .shell { mask-image: linear-gradient(to bottom, transparent, #000 1.6rem); }
+
 /* the vessels: one canvas over the page, under the names (its pixels outside a vessel stay clear) */
 #stage { position: fixed; inset: 0; z-index: 1; display: block; width: 100%; height: 100%; pointer-events: none; }
 
@@ -149,8 +159,7 @@ html.shell .top, html.shell .shell { transition: opacity .45s ease-out, transfor
 .shell { display: block; }
 .in-room { --accent: var(--area, var(--gold)); --liquid-a: var(--area, var(--gold)); --liquid-b: var(--area, var(--gold));
   --liquid-glow: color-mix(in srgb, var(--area, var(--gold)) 30%, transparent); }
-.in-room main { min-height: calc(100vh - var(--rail-h));
-  background: radial-gradient(90% 70% at 12% 0%, color-mix(in srgb, var(--area, var(--gold)) 16%, transparent), transparent 70%); }
+.in-room main { min-height: calc(100vh - var(--rail-h)); }
 main { min-width: 0; padding: 0 var(--gutter) var(--s-8); }
 .in-room main { padding: 2.2rem 2.8rem var(--s-8); }
 main:focus { outline: none; }
@@ -363,13 +372,41 @@ html.turning .home, html.turning .slot { cursor: grabbing; }
 /* turned past the side the links would overlap: bench.js picks the vessel under the pointer instead, and the names rest */
 html.turned .bench .slot { pointer-events: none; }
 html.turned .bench .slot .nm { opacity: 0; }
-.shelf-size { position: fixed; right: 1.6rem; bottom: 1.5rem; z-index: 3; width: 7rem; height: 1.2rem; margin: 0; background: none;
-  -webkit-appearance: none; appearance: none; cursor: pointer; opacity: .42; transition: opacity var(--dur) var(--ease); }
-.shelf-size:hover, .shelf-size:focus-visible { opacity: 1; }
-.shelf-size::-webkit-slider-runnable-track { height: 2px; border-radius: 2px; background: rgba(240, 232, 214, .3); }
-.shelf-size::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 11px; margin-top: -4.5px; border-radius: 50%; background: var(--bone); box-shadow: 0 0 0 3px rgba(7, 6, 13, .55); }
-.shelf-size::-moz-range-track { height: 2px; border-radius: 2px; background: rgba(240, 232, 214, .3); }
-.shelf-size::-moz-range-thumb { width: 11px; height: 11px; border: 0; border-radius: 50%; background: var(--bone); }
+/* each flask's size and colour, then the shelf's size (app.js sizePanel): quiet until the pointer comes */
+/* its own dark backing even at rest: a bright shelf post behind a see-through panel wiped out the labels */
+.sizes { position: fixed; right: .9rem; bottom: .9rem; z-index: 3; display: grid; padding: .45rem .7rem; border-radius: var(--r-panel); cursor: auto;
+  background: rgba(4, 6, 15, .82); opacity: .62; transition: opacity var(--dur) var(--ease); }
+.sizes:hover, .sizes:focus-within, .sizes:has(:popover-open) { opacity: 1; }
+.size-row { display: grid; grid-template-columns: 3.6rem 14px 5.4rem; align-items: center; gap: .55rem; height: 1.4rem; }
+.size-row .lab { justify-self: end; font-size: .6rem; letter-spacing: .12em; color: var(--mist); }
+.size-row:hover .lab, .size-row:focus-within .lab { color: var(--bone); }
+.size-row input[type="range"] { width: 100%; height: 1.2rem; margin: 0; background: none; -webkit-appearance: none; appearance: none; cursor: pointer; }
+.size-row input[type="range"]::-webkit-slider-runnable-track { height: 2px; border-radius: 2px; background: rgba(240, 232, 214, .3); }
+.size-row input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 11px; margin-top: -4.5px; border-radius: 50%; background: var(--bone); box-shadow: 0 0 0 3px rgba(7, 6, 13, .55); }
+.size-row input[type="range"]::-moz-range-track { height: 2px; border-radius: 2px; background: rgba(240, 232, 214, .3); }
+.size-row input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; border-radius: 50%; background: var(--bone); }
+.swatch { width: 14px; height: 14px; padding: 0; border-radius: 4px; border: 1px solid rgba(240, 232, 214, .28); background: var(--swatch);
+  box-shadow: 0 0 10px -2px var(--swatch); transition: border-color var(--dur) var(--ease), transform var(--dur) var(--ease); }
+.swatch:hover, .swatch.open { border-color: var(--bone); transform: scale(1.15); }
+/* the colour picker: saturation and brightness in the square, the hue on the bar, the hex code below */
+.picker { inset: auto; margin: 0; width: 15rem; padding: .9rem; border: 1px solid var(--haze); border-radius: var(--r-panel);
+  background: var(--deep); color: var(--text); box-shadow: var(--shadow-3); cursor: auto; user-select: none; }
+.picker-name { margin-bottom: .7rem; color: var(--mist); }
+.picker .sv { position: relative; height: 9.5rem; border-radius: var(--r-ctl); cursor: crosshair; touch-action: none;
+  background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(var(--hue) 100% 50%)); }
+.picker .sv-dot { position: absolute; left: calc(var(--s) * 100%); top: calc((1 - var(--v)) * 100%); width: 14px; height: 14px; margin: -7px 0 0 -7px;
+  border-radius: 50%; border: 2px solid #fff; background: var(--colour); box-shadow: 0 0 0 1px rgba(0, 0, 0, .55), 0 2px 6px rgba(0, 0, 0, .5); pointer-events: none; }
+.picker .hue { display: block; width: 100%; height: 12px; margin: .85rem 0; border-radius: 6px; -webkit-appearance: none; appearance: none; cursor: pointer;
+  background: linear-gradient(to right, #f00 0%, #ff0 16.67%, #0f0 33.33%, #0ff 50%, #00f 66.67%, #f0f 83.33%, #f00 100%); }
+.picker .hue::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff;
+  background: hsl(var(--hue) 100% 50%); box-shadow: 0 0 0 1px rgba(0, 0, 0, .55); }
+.picker .hue::-moz-range-thumb { width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; background: hsl(var(--hue) 100% 50%); }
+.picker .hex-row { display: flex; align-items: center; gap: .6rem; }
+.picker .now { flex: none; width: 2rem; height: 2rem; border-radius: var(--r-ctl); background: var(--colour); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
+.picker .hex { flex: 1; min-width: 0; padding: .5rem .65rem; border: 1px solid var(--haze); border-radius: var(--r-ctl); background: var(--void);
+  font: 400 .85rem/1 var(--mono); letter-spacing: .04em; user-select: text; }
+.picker .hex:focus-visible { outline-offset: 0; }
+.picker .hex[aria-invalid="true"] { border-color: var(--warn); }
 .hello { position: fixed; left: 50%; transform: translateX(-50%); top: 6.2vh; width: auto; height: auto; display: grid; place-items: center; text-align: center; z-index: 2; pointer-events: none; }
 .hello.is-3d .hero-svg { opacity: 0; pointer-events: auto; touch-action: none; } /* bench.js draws the 3D emblem over its box; the box takes the drag */
 html.over-emblem .home { cursor: grab; }
@@ -420,7 +457,7 @@ html.over-emblem .bench .slot { pointer-events: none; } /* the flask is on top: 
   .hero-svg { width: 12.2rem; }
   .bench { display: grid; position: static; inset: auto; pointer-events: auto; height: auto; grid-template-columns: repeat(3, 1fr); grid-template-rows: none; grid-auto-rows: 11.4rem; gap: .4rem; }
   .slot { position: relative; }
-  .shelf-size { display: none; }
+  .sizes { display: none; }
   .slot .cw-vessel { inset: auto; left: 5%; right: 5%; top: .6rem; bottom: 2.8rem; }
   .slot .nm { left: 0; right: 0; top: auto; bottom: .7rem; transform: none; background: none; padding: 0; font-size: 1.25rem; }
   .slot:hover .nm, .slot:focus-visible .nm { transform: translateY(-3px); background: none; }
