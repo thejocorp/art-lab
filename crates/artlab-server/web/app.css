@@ -153,6 +153,89 @@ html.shell .winbtns { display: flex; gap: 10px; margin-left: 1.1rem; }
 .winbtns button:hover { background: var(--night); color: var(--bone); }
 .winbtns button.x:hover { background: #c4314b; border-color: #c4314b; color: #fff; }
 .winbtns svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; }
+.theme-btn { width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border-radius: 999px; color: var(--mist);
+  border: 1px solid rgba(255, 255, 255, .14); background: rgba(12, 12, 18, .65); transition: background .15s, color .15s, border-color .15s; }
+.theme-btn:hover, .theme-btn:focus-visible { color: var(--bone); border-color: var(--gold); background: var(--night); }
+
+/* Light mode sky (Moth Council light sky): soap bubbles behind and interactive 3D-wing moths */
+.sky-light { position: fixed; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; }
+html:not(.light) .sky-light { display: none; }
+.sky-bubbles-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, rgb(0 0 0 / 0.28) 24%, rgb(0 0 0 / 0.28) 76%, #000 100%);
+  mask-image: linear-gradient(90deg, #000 0%, rgb(0 0 0 / 0.28) 24%, rgb(0 0 0 / 0.28) 76%, #000 100%); }
+.moth { position: absolute; left: 0; top: 0; width: 46px; height: 46px; perspective: 120px; transform-style: preserve-3d;
+  will-change: transform, opacity; pointer-events: auto; cursor: pointer; touch-action: manipulation; }
+.moth-wing, .moth::after { position: absolute; top: 0; height: 100%; background-image: var(--moth); background-repeat: no-repeat; }
+.moth-wing { width: 50%; background-size: 200% 100%; will-change: transform; }
+.moth-wing--l { left: 0; background-position: 0 0; transform-origin: 100% 50%; }
+.moth-wing--r { right: 0; background-position: 100% 0; transform-origin: 0 50%; }
+.moth::after { content: ''; left: 44%; width: 12%; background-size: 833.33% 100%; background-position: 50% 0; transform: translateZ(1px); }
+
+/* Light mode 60-30-10 rules using strictly the active moth's hex palette */
+html.light {
+  color-scheme: light;
+  --void: var(--moth-bg, #FAFBFC);
+  --deep: var(--moth-surface, #EDF2F7);
+  --night: var(--moth-raised, #FFFFFF);
+  --haze: var(--moth-border, #ADC3D9);
+  --line: var(--moth-border, #ADC3D9);
+  --bone: var(--moth-text, #1F3450);
+  --mist: var(--moth-muted, #405B7B);
+  --dim: var(--moth-muted, #405B7B);
+  --gold: var(--moth-accent, #3E6890);
+  --gold-ink: var(--moth-on-accent, #FAFBFC);
+  --ember: var(--moth-warn, #6D98C3);
+  --bg-0: var(--moth-bg, #FAFBFC);
+  --bg-1: var(--moth-surface, #EDF2F7);
+  --bench: var(--moth-border, #ADC3D9);
+  --text: var(--moth-text, #1F3450);
+  --text-2: var(--moth-muted, #405B7B);
+  --muted: var(--moth-muted, #405B7B);
+  --glass: var(--moth-raised, #FFFFFF);
+  --glass-2: var(--moth-surface, #EDF2F7);
+  --edge: var(--moth-border, #ADC3D9);
+  --rim: color-mix(in srgb, var(--moth-text, #1F3450) 8%, transparent);
+  --accent: var(--moth-accent, #3E6890);
+  --accent-ink: var(--moth-on-accent, #FAFBFC);
+  --warn: var(--moth-warn, #6D98C3);
+  --ok: var(--moth-accent2, #524154);
+  --scrim: color-mix(in srgb, var(--moth-text, #1F3450) 38%, transparent);
+  --sky: var(--moth-bg, #FAFBFC);
+}
+html.light body { background: var(--moth-bg, #FAFBFC); color: var(--moth-text, #1F3450); }
+html.light.on-home body { background: var(--moth-bg, #FAFBFC); }
+html.light .top { background: color-mix(in srgb, var(--moth-bg, #FAFBFC) 92%, transparent); }
+html.light.on-home .top { background: transparent; }
+html.light .theme-btn, html.light .winbtns button { background: var(--moth-raised, #FFFFFF); border-color: var(--moth-border, #ADC3D9); color: var(--moth-muted, #405B7B); }
+html.light .theme-btn:hover, html.light .winbtns button:hover { background: var(--moth-surface, #EDF2F7); color: var(--moth-text, #1F3450); border-color: var(--moth-accent, #3E6890); }
+html.light .slot .nm { color: var(--moth-text, #1F3450); text-shadow: 0 1px 10px var(--moth-bg, #FAFBFC), 0 0 18px var(--moth-bg, #FAFBFC); }
+html.light .slot[data-area="live"] .nm { color: var(--moth-text, #1F3450); }
+html.light .slot:hover .nm, html.light .slot:focus-visible .nm { color: var(--moth-accent, #3E6890); text-shadow: 0 1px 10px var(--moth-bg, #FAFBFC); }
+html.light .sizes { background: color-mix(in srgb, var(--moth-raised, #FFFFFF) 94%, transparent); border-color: var(--moth-border, #ADC3D9); box-shadow: 0 14px 36px color-mix(in srgb, var(--moth-text, #1F3450) 14%, transparent); }
+html.light .sizes.min { background: color-mix(in srgb, var(--moth-raised, #FFFFFF) 90%, transparent); border-color: var(--moth-border, #ADC3D9); }
+html.light .fold { background: var(--moth-surface, #EDF2F7); border-color: var(--moth-border, #ADC3D9); box-shadow: 0 3px 10px color-mix(in srgb, var(--moth-text, #1F3450) 12%, transparent); }
+html.light .fold .fold-arrow { stroke: var(--moth-text, #1F3450); }
+html.light .fold:hover, html.light .fold:focus-visible { border-color: var(--moth-accent, #3E6890); }
+html.light .sizes-foot { border-top-color: var(--moth-border, #ADC3D9); }
+html.light .reset-btn { background: var(--moth-surface, #EDF2F7); border-color: var(--moth-border, #ADC3D9); color: var(--moth-muted, #405B7B); }
+html.light .reset-btn:hover { color: var(--moth-text, #1F3450); border-color: var(--moth-accent, #3E6890); }
+html.light .size-row input[type="range"]::-webkit-slider-runnable-track { background: var(--moth-border, #ADC3D9); }
+html.light .size-row input[type="range"]::-webkit-slider-thumb { background: var(--moth-accent, #3E6890); box-shadow: 0 0 0 3px var(--moth-bg, #FAFBFC); }
+html.light .size-row input[type="range"]::-moz-range-track { background: var(--moth-border, #ADC3D9); }
+html.light .size-row input[type="range"]::-moz-range-thumb { background: var(--moth-accent, #3E6890); }
+html.light .swatch { border-color: var(--moth-border, #ADC3D9); }
+html.light .picker { background: var(--moth-raised, #FFFFFF); border-color: var(--moth-border, #ADC3D9); color: var(--moth-text, #1F3450); }
+html.light .picker .hex { background: var(--moth-surface, #EDF2F7); border-color: var(--moth-border, #ADC3D9); color: var(--moth-text, #1F3450); }
+html.light.shell .pane, html.light .drawer, html.light dialog { background: var(--moth-raised, #FFFFFF); color: var(--moth-text, #1F3450); border-color: var(--moth-border, #ADC3D9); }
+
+.moth-strip { display: none; margin-top: .45rem; padding-top: .4rem; border-top: 1px solid var(--moth-border, rgba(255,255,255,.1)); }
+html.light .sizes:not(.min) .moth-strip { display: grid; gap: .3rem; }
+.moth-strip-head { display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
+.moth-strip-name { font-size: .65rem; font-weight: 500; color: var(--moth-text, var(--bone)); }
+.moth-dots { display: flex; gap: 4px; flex-wrap: wrap; }
+.moth-chip { width: 15px; height: 15px; padding: 0; border-radius: 50%; border: 2px solid var(--mc-bg); background: var(--mc-ac); box-shadow: 0 0 0 1px var(--mc-tx); transition: transform .15s; }
+.moth-chip:hover { transform: scale(1.15); }
+.moth-chip.on { outline: 2px solid var(--mc-tx); outline-offset: 1px; }
 /* the page fades in after the start screen */
 html.shell:not(.arrived) .top, html.shell:not(.arrived) .shell { opacity: 0; transform: translateY(6px); }
 html.shell .top, html.shell .shell { transition: opacity .45s ease-out, transform .45s ease-out; }
@@ -377,21 +460,31 @@ html.turned .bench .slot { pointer-events: none; }
 html.turned .bench .slot .nm { opacity: 0; }
 /* each flask's size and colour, then the shelf's size (app.js sizePanel): quiet until the pointer comes */
 /* its own dark backing even at rest: a bright shelf post behind a see-through panel wiped out the labels */
-.sizes { position: fixed; right: .9rem; bottom: .9rem; z-index: 3; display: grid; padding: .45rem .7rem; border-radius: var(--r-panel);
-  background: rgba(8, 8, 8, .86); opacity: .62; cursor: grab; touch-action: none; transition: opacity var(--dur) var(--ease); }
-.sizes:hover, .sizes:focus-within, .sizes:has(:popover-open) { opacity: 1; }
-.size-row { display: grid; grid-template-columns: 3.6rem 14px 5.4rem; align-items: center; gap: .55rem; height: 1.4rem; }
+.sizes { position: fixed; right: .9rem; bottom: .9rem; z-index: 3; display: grid; padding: .55rem .75rem; border: 1px solid rgba(255, 255, 255, .11); border-radius: var(--r-panel);
+  background: rgba(6, 6, 9, .92); box-shadow: 0 18px 46px rgba(0, 0, 0, .72); opacity: .78; cursor: grab; touch-action: none; transition: opacity var(--dur) var(--ease), border-color var(--dur) var(--ease), background var(--dur) var(--ease); }
+.sizes.min { padding: 4px; border-radius: 14px; background: rgba(6, 6, 9, .80); border-color: rgba(255, 255, 255, .10); }
+.sizes:hover, .sizes:focus-within, .sizes:has(:popover-open) { opacity: 1; border-color: rgba(255, 255, 255, .18); }
+.size-row { display: grid; grid-template-columns: 3.6rem 14px 5.4rem; align-items: center; gap: .55rem; height: 1.45rem; }
 .size-row .lab { justify-self: end; font-size: .6rem; letter-spacing: .12em; color: var(--mist); }
-.sizes-head { display: flex; align-items: center; height: 1.4rem; margin: -.1rem 0 .15rem -.25rem; user-select: none; }
-.sizes:active:not(:has(.size-row:active, button:active, [popover]:active)) { cursor: grabbing; }
+.sizes-head { display: flex; align-items: center; justify-content: flex-start; margin: 0 0 .35rem 0; user-select: none; }
+.sizes:active:not(:has(.size-row:active, .sizes-foot button:active, [popover]:active)) { cursor: grabbing; }
 .size-row, .sizes [popover] { cursor: auto; }
 .sizes input, .sizes button { cursor: pointer; }
-.sizes.min .sizes-head { margin-bottom: -.1rem; }
-.sizes.min .size-row { display: none; }
-.fold { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--mist);
-  transition: color var(--dur) var(--ease), background var(--dur) var(--ease); }
-.sizes:hover .fold, .fold:focus-visible { color: var(--bone); }
-.fold:hover, .fold:focus-visible { background: rgba(240, 232, 214, .08); }
+.sizes.min .sizes-head { margin: 0; }
+.sizes.min .size-row, .sizes.min .sizes-foot { display: none; }
+.fold { display: grid; place-items: center; width: 2.35rem; height: 2.35rem; padding: 0; border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  background: radial-gradient(circle at 30% 20%, rgba(255, 255, 255, .09), rgba(14, 14, 19, .94));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 4px 14px rgba(0, 0, 0, .65);
+  color: var(--bone);
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease), background var(--dur) var(--ease); }
+.sizes:not(.min) .fold { border-color: rgba(242, 178, 56, .34); }
+.fold:hover, .fold:focus-visible { border-color: rgba(242, 178, 56, .62); transform: scale(1.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 0 16px rgba(242, 178, 56, .22), 0 4px 14px rgba(0, 0, 0, .75); }
+.sizes-foot { display: flex; justify-content: flex-end; margin-top: .45rem; padding-top: .35rem; border-top: 1px solid rgba(255, 255, 255, .07); }
+.reset-btn { padding: .18rem .45rem; border: 1px solid rgba(255, 255, 255, .10); border-radius: 6px; background: rgba(255, 255, 255, .03);
+  color: var(--mist); font: 500 .62rem/1.3 var(--sans); letter-spacing: .04em; transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease), background var(--dur) var(--ease); }
+.reset-btn:hover, .reset-btn:focus-visible { color: var(--bone); border-color: rgba(242, 178, 56, .4); background: rgba(242, 178, 56, .08); }
 .size-row:hover .lab, .size-row:focus-within .lab { color: var(--bone); }
 .size-row input[type="range"] { width: 100%; height: 1.2rem; margin: 0; background: none; -webkit-appearance: none; appearance: none; cursor: pointer; }
 .size-row input[type="range"]::-webkit-slider-runnable-track { height: 2px; border-radius: 2px; background: rgba(240, 232, 214, .3); }

@@ -37,6 +37,9 @@ fn ext_for(mime: &str, name: &str) -> String {
             .extension()
             .and_then(|e| e.to_str())
             .map(|e| e.to_ascii_lowercase())
+            .filter(|e| {
+                !e.is_empty() && e.len() <= 12 && e.bytes().all(|b| b.is_ascii_alphanumeric())
+            })
             .unwrap_or_else(|| "bin".into()),
     }
 }
@@ -201,6 +204,19 @@ mod tests {
             sniff_mime(b"nothing", "x.weird"),
             "application/octet-stream"
         );
+    }
+
+    #[test]
+    fn ext_for_sanitizes_unusual_extensions() {
+        assert_eq!(ext_for("application/octet-stream", "a.glb"), "glb");
+        assert_eq!(ext_for("application/octet-stream", "a.PNG"), "png");
+        assert_eq!(ext_for("application/octet-stream", "a.tar.gz!"), "bin");
+        assert_eq!(
+            ext_for("application/octet-stream", "a.verylongextensionname"),
+            "bin"
+        );
+        assert_eq!(ext_for("application/octet-stream", "a.x y"), "bin");
+        assert_eq!(ext_for("application/octet-stream", "noext"), "bin");
     }
 
     #[tokio::test]

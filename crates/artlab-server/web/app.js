@@ -1280,10 +1280,31 @@
     return svg;
   }
 
+  function readJson(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      return parsed ?? fallback;
+    } catch (e) { return fallback; }
+  }
+  function writeJson(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+  }
+  function clampNum(val, min, max, fallback) {
+    const n = Number(val);
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+  }
+
   // the areas in the order they were last dropped into on the shelf (bench.js swapPlaces); new areas go at the end
   const ORDER_KEY = 'artlab.areaOrder';
   function shelfOrder() {
-    const saved = JSON.parse(localStorage.getItem(ORDER_KEY) || '[]');
+    const raw = readJson(ORDER_KEY, []);
+    const validKeys = new Set(AREAS.map(a => a[0]));
+    const saved = [];
+    if (Array.isArray(raw)) {
+      for (const k of raw) if (typeof k === 'string' && validKeys.has(k) && !saved.includes(k)) saved.push(k);
+    }
     const place = ([key]) => { const i = saved.indexOf(key); return i < 0 ? saved.length + AREAS.findIndex(a => a[0] === key) : i; };
     return [...AREAS].sort((a, b) => place(a) - place(b));
   }
@@ -1319,22 +1340,32 @@
   // The panel is dragged by its icon and folds down to it; where it sits and whether it is folded are kept
   // too. It is pinned by its top left corner, so folding leaves the title under the pointer.
   const PANEL_KEY = 'artlab.sizesPanel';
-  const panelState = () => JSON.parse(localStorage.getItem(PANEL_KEY) || '{}');
+  function panelState() {
+    const raw = readJson(PANEL_KEY, {});
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+    const out = { min: Boolean(raw.min) };
+    if (typeof raw.left === 'number' && Number.isFinite(raw.left) && typeof raw.top === 'number' && Number.isFinite(raw.top)) {
+      out.left = raw.left;
+      out.top = raw.top;
+    }
+    return out;
+  }
   function placePanel(panel, { left, top }) {
-    if (left === undefined) return;
+    if (typeof left !== 'number' || !Number.isFinite(left) || typeof top !== 'number' || !Number.isFinite(top)) return;
     const r = panel.getBoundingClientRect();
     Object.assign(panel.style, { right: 'auto', bottom: 'auto',
       left: Math.round(Math.max(0, Math.min(left, innerWidth - r.width))) + 'px', top: Math.round(Math.max(0, Math.min(top, innerHeight - r.height))) + 'px' });
   }
   addEventListener('resize', () => { const panel = document.querySelector('.sizes'); if (panel) placePanel(panel, panelState()); });
   function sizePanel(m) {
-    const sizes = JSON.parse(localStorage.getItem(SIZES_KEY) || '{}');
-    const picker = colourPicker((vessel, hex) => lab.color(vessel, hex));
-    const state = panelState(), keep = () => localStorage.setItem(PANEL_KEY, JSON.stringify(state));
+    const rawSizes = readJson(SIZES_KEY, {});
+    const sizes = rawSizes && typeof rawSizes === 'object' && !Array.isArray(rawSizes) ? { ...rawSizes } : {};
+    const picker = colourPicker((vessel, hex) => vessel === 'shelf' ? lab.shelfColor(hex) : lab.color(vessel, hex));
+    const state = panelState(), keep = () => writeJson(PANEL_KEY, state);
     const moveTo = (left, top) => { placePanel(panel, { left, top }); state.left = parseFloat(panel.style.left); state.top = parseFloat(panel.style.top); keep(); };
-    // The sliders icon is the only control in the head; a click folds the panel down to it or opens it again
+    // The size & colour medallion is the only control in the head; a click folds the panel down to it or opens it again
     let dragged = false;
-    const fold = el('button', { type: 'button', class: 'fold', title: 'Sizes and colours', 'aria-label': 'Sizes and colours', 'aria-expanded': String(!state.min), onclick: () => {
+    const fold = el('button', { type: 'button', class: 'fold', title: 'Flask size and colour: click to toggle, drag to move', 'aria-label': 'Sizes and colours', 'aria-expanded': String(!state.min), onclick: () => {
       if (dragged) return;
       if (state.left === undefined) { const r = panel.getBoundingClientRect(); moveTo(r.left, r.top); }
       state.min = !state.min; keep();
@@ -1342,8 +1373,15 @@
       fold.setAttribute('aria-expanded', String(!state.min));
       if (state.min && picker.box.matches(':popover-open')) picker.box.hidePopover();
     } });
-    fold.innerHTML = '<svg aria-hidden="true" viewBox="0 0 16 16" width="19" height="19" fill="currentColor"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".5"/>'
-      + '<circle cx="5" cy="4" r="1.9"/><circle cx="11" cy="8" r="1.9"/><circle cx="7" cy="12" r="1.9"/></svg>';
+    // Chromatic jewel palette arc (colour) + precision diagonal scale arrows (size)
+    fold.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none">'
+      + '<circle cx="8.5" cy="9.2" r="5.6" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>'
+      + '<circle cx="5.2" cy="6.4" r="2.1" fill="#f2b238"/>'
+      + '<circle cx="10.8" cy="4.8" r="2.1" fill="#2ee68a"/>'
+      + '<circle cx="4.8" cy="11.8" r="2.0" fill="#d9549c"/>'
+      + '<circle cx="10.4" cy="13.0" r="1.9" fill="#4d8eff"/>'
+      + '<path class="fold-arrow" d="M13.5 19.5L19.5 13.5M16.1 13.5H19.5V16.9M16.9 19.5H13.5V16.1" stroke="#f3efe7" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>'
+      + '</svg>';
     const head = el('div', { class: 'sizes-head' }, [fold]);
     // dragged by the icon or the panel's rim, never by another control; the icon only counts as a drag once it travels
     // a few pixels, and it holds the pointer itself so its click still lands on it
@@ -1359,23 +1397,55 @@
       grip.onlostpointercapture = () => { grip.onpointermove = null; };
       e.preventDefault();
     };
-    const slider = (id, label, min, max, value, keep) => el('input', { type: 'range', id, min, max, step: '0.01', value, 'aria-label': label + ' size',
-      oninput: e => keep(e.target.value) });
-    const flask = (key, name, vessel, max) => el('div', { class: 'size-row' }, [
-      el('span', { class: 'lab', text: name, 'aria-hidden': 'true' }),
-      picker.square(vessel, name, m.VESSELS[vessel].color),
-      slider('size-' + key, name, '0.6', max, sizes[key] || 1, value => { sizes[key] = +value; localStorage.setItem(SIZES_KEY, JSON.stringify(sizes)); })
-    ]);
+    const slider = (id, label, min, max, value, keepVal) => el('input', { type: 'range', id, min, max, step: '0.01', value: String(clampNum(value, +min, +max, 1)), 'aria-label': label + ' size',
+      oninput: e => keepVal(e.target.value) });
+    const swatches = [];
+    const flask = (key, name, vessel, max) => {
+      const sq = picker.square(vessel, name, m.VESSELS[vessel].color);
+      swatches.push({ vessel, sq });
+      sizes[key] = clampNum(sizes[key], 0.6, +max, 1);
+      return el('div', { class: 'size-row' }, [
+        el('span', { class: 'lab', text: name, 'aria-hidden': 'true' }),
+        sq,
+        slider('size-' + key, name, '0.6', max, sizes[key], value => { sizes[key] = +value; writeJson(SIZES_KEY, sizes); })
+      ]);
+    };
+    let shelfInit = '1';
+    try { shelfInit = String(clampNum(localStorage.getItem('artlab-shelf-size') || '1', 0.75, 1.15, 1)); } catch (e) {}
+    const shelfSq = picker.square('shelf', 'Shelf', m.getShelfColor());
+    const resetBtn = el('button', { type: 'button', class: 'reset-btn', text: 'Reset defaults', onclick: () => {
+      if (picker.box.matches(':popover-open')) picker.box.hidePopover();
+      for (const k of Object.keys(sizes)) delete sizes[k];
+      try { localStorage.removeItem(SIZES_KEY); localStorage.removeItem('artlab-shelf-size'); localStorage.removeItem(ORDER_KEY); } catch (e) {}
+      for (const inp of panel.querySelectorAll('input[type="range"]')) inp.value = '1';
+      lab?.reset?.();
+      for (const { vessel, sq } of swatches) {
+        const def = m.VESSELS[vessel]?.color;
+        if (def) { sq.style.setProperty('--swatch', def); sq.dataset.colour = def; }
+      }
+      shelfSq.style.setProperty('--swatch', m.SHELF_DEFAULT_COLOR);
+      shelfSq.dataset.colour = m.SHELF_DEFAULT_COLOR;
+      const row = document.querySelector('.bench');
+      if (row) {
+        const byArea = Object.fromEntries([...row.querySelectorAll('.slot[data-area]')].map(s => [s.dataset.area, s]));
+        for (const [k] of AREAS) if (byArea[k]) row.append(byArea[k]);
+      }
+      panel.dispatchEvent(new Event('input', { bubbles: true }));
+    } });
+    const mothStrip = el('div', { class: 'moth-strip', 'aria-label': 'Moth theme' });
     const panel = el('div', { class: 'sizes' + (state.min ? ' min' : ''), role: 'group', 'aria-label': 'Flask sizes and colours', onpointerdown: drag }, [
       head,
       flask('artlab', 'Art Lab', 'emblem', '2.2'),
       ...AREAS.map(([key, name, , vessel]) => flask(key, name, vessel, '1.8')),
       el('div', { class: 'size-row' }, [
-        el('span', { class: 'lab', text: 'Shelf', 'aria-hidden': 'true' }), el('span'),
-        slider('shelf-size', 'Shelf', '0.75', '1.15', localStorage.getItem('artlab-shelf-size') || '1', value => localStorage.setItem('artlab-shelf-size', value))
+        el('span', { class: 'lab', text: 'Shelf', 'aria-hidden': 'true' }), shelfSq,
+        slider('shelf-size', 'Shelf', '0.75', '1.15', shelfInit, value => { try { localStorage.setItem('artlab-shelf-size', value); } catch (e) {} })
       ]),
+      mothStrip,
+      el('div', { class: 'sizes-foot' }, [resetBtn]),
       picker.box
     ]);
+    populateMothStrip(mothStrip);
     new ResizeObserver(() => placePanel(panel, state)).observe(panel); // on screen when it opens, unfolds or the window shrinks
     return panel;
   }
@@ -1478,6 +1548,17 @@
       return;
     }
     const t = e.target;
+    if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      const slot = t?.closest?.('.bench .slot[data-area]');
+      if (slot && lab?.swap) {
+        e.preventDefault();
+        const slots = [...document.querySelectorAll('.bench .slot[data-area]')];
+        const idx = slots.indexOf(slot);
+        const neighbor = slots[e.key === 'ArrowLeft' ? idx - 1 : idx + 1];
+        if (neighbor) { lab.swap(slot.dataset.area, neighbor.dataset.area); slot.focus(); }
+      }
+      return;
+    }
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
     if (/^#\/live\b/.test(location.hash)) return; // no single keys in the Live room: a stray key must not leave the stream page
     const n = '123456789'.indexOf(e.key);
@@ -1487,6 +1568,99 @@
   });
 
   // the vessels: animated on the home, calm in a room (the header's vessel, drawn when the page changes), off at login
+  // ---- theme: dark (matte black + starfield) or light (Moth Council 60-30-10 moth hexes) ----
+  const THEME_KEY = 'artlab.theme';
+  let themeMode = 'dark';
+  try { if (localStorage.getItem(THEME_KEY) === 'light') themeMode = 'light'; } catch (e) {}
+  let mothsMod = null, mothsLoading = null, mothsCtrl = null;
+  function applyMothPalette(moth) {
+    if (!moth) return;
+    root.dataset.moth = moth.id;
+    const s = root.style;
+    s.setProperty('--moth-bg', moth.bg);
+    s.setProperty('--moth-surface', moth.surface);
+    s.setProperty('--moth-raised', moth.raised);
+    s.setProperty('--moth-border', moth.border);
+    s.setProperty('--moth-text', moth.text);
+    s.setProperty('--moth-muted', moth.muted);
+    s.setProperty('--moth-accent', moth.accent);
+    s.setProperty('--moth-accent2', moth.accent2);
+    s.setProperty('--moth-warn', moth.warn);
+    s.setProperty('--moth-on-accent', moth.onAccent);
+    document.querySelectorAll('.moth-chip').forEach(btn => {
+      btn.classList.toggle('on', btn.dataset.moth === moth.id);
+      btn.setAttribute('aria-pressed', String(btn.dataset.moth === moth.id));
+    });
+    const nameEl = document.querySelector('.moth-strip-name');
+    if (nameEl) nameEl.textContent = moth.label;
+  }
+  function populateMothStrip(strip) {
+    if (!strip) return;
+    const render = m => {
+      const cur = mothsCtrl?.getMoth?.() || m.activeMothSpec();
+      strip.replaceChildren(
+        el('div', { class: 'moth-strip-head' }, [
+          el('span', { class: 'lab', text: 'Moth' }),
+          el('span', { class: 'moth-strip-name', text: cur.label })
+        ]),
+        el('div', { class: 'moth-dots' }, m.MOTHS.map(spec =>
+          el('button', { type: 'button', class: 'moth-chip' + (spec.id === cur.id ? ' on' : ''), 'data-moth': spec.id,
+            title: spec.label, 'aria-label': spec.label + ' moth colours', 'aria-pressed': String(spec.id === cur.id),
+            style: `--mc-bg:${spec.bg};--mc-ac:${spec.accent};--mc-tx:${spec.text}`,
+            onclick: () => { if (mothsCtrl) mothsCtrl.setMoth(spec.id); else applyMothPalette(spec); } })
+        ))
+      );
+    };
+    if (mothsMod) render(mothsMod);
+    else {
+      mothsLoading ||= import('./moths.js').then(m => { mothsMod = m; return m; });
+      mothsLoading.then(render).catch(() => {});
+    }
+  }
+  const SUN_SVG = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="3.6"/><path d="M10 2.2v1.6M10 16.2v1.6M2.2 10h1.6M16.2 10h1.6M4.5 4.5l1.1 1.1M14.4 14.4l1.1 1.1M15.5 4.5l-1.1 1.1M5.6 14.4l-1.1 1.1"/></svg>';
+  const MOON_SVG = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.4 11.9A6.6 6.6 0 0 1 8.1 3.6a6.6 6.6 0 1 0 8.3 8.3Z"/></svg>';
+  function syncThemeButton(light) {
+    const btn = document.getElementById('theme-toggle');
+    if (!btn) return;
+    btn.innerHTML = light ? MOON_SVG : SUN_SVG;
+    const label = light ? 'Switch to dark mode' : 'Switch to light mode';
+    btn.setAttribute('aria-label', label);
+    btn.title = label;
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    if (meta) meta.content = light ? 'light' : 'dark';
+  }
+  function applyTheme(mode) {
+    themeMode = mode === 'light' ? 'light' : 'dark';
+    const light = themeMode === 'light';
+    try { localStorage.setItem(THEME_KEY, themeMode); } catch (e) {}
+    root.classList.toggle('light', light);
+    syncThemeButton(light);
+    if (light) {
+      sky('');
+      mothsLoading ||= import('./moths.js').then(m => { mothsMod = m; return m; });
+      mothsLoading.then(m => {
+        if (themeMode !== 'light') return;
+        const host = document.getElementById('sky-light');
+        if (!mothsCtrl && host) mothsCtrl = m.mountLightSky(host, { onMothChange: spec => applyMothPalette(spec) });
+        const cur = mothsCtrl?.getMoth?.() || m.activeMothSpec();
+        applyMothPalette(cur);
+        mothsCtrl?.show();
+        lab?.setTheme?.(true);
+      }).catch(() => {});
+    } else {
+      delete root.dataset.moth;
+      mothsCtrl?.hide();
+      lab?.setTheme?.(false);
+      if (loggedIn && current.studio && current.studio !== 'home') {
+        labLoading?.then(m => {
+          const colour = m?.VESSELS[AREA_VESSELS[current.studio]]?.color || '#eef2ff';
+          sky(colour);
+        });
+      }
+    }
+  }
+  document.getElementById('theme-toggle')?.addEventListener('click', () => applyTheme(themeMode === 'light' ? 'dark' : 'light'));
+
   let lab = null, labLoading = null;
   function vessels(mode) {
     const canvas = document.getElementById('stage');
@@ -1494,9 +1668,9 @@
     if (lab) { lab.calm(mode === 'room'); lab.hold(!mode); return; }
     if (!mode || labLoading) return;
     labLoading = import('./bench.js').then(m => {
-      lab = m.startVessels(canvas, { onReorder: keys => localStorage.setItem(ORDER_KEY, JSON.stringify(keys)) });
+      lab = m.startVessels(canvas, { onReorder: keys => writeJson(ORDER_KEY, keys) });
       if (!lab) canvas.hidden = true; // no WebGL: the bench still works, without vessels
-      else { lab.calm(current.studio !== 'home'); lab.hold(!loggedIn); }
+      else { lab.calm(current.studio !== 'home'); lab.hold(!loggedIn); lab.setTheme?.(themeMode === 'light'); }
       return m;
     }).catch(() => { root.classList.add('no-webgl'); canvas.hidden = true; });
   }
@@ -1505,10 +1679,11 @@
   // keeps the painted star tiles.
   let skyLoading = null;
   function sky(colour) {
+    if (themeMode === 'light') colour = '';
     if (!colour && !skyLoading) return;
     skyLoading ||= import('./sky.js').then(m => m.startSky(document.getElementById('sky'))).catch(() => null);
     skyLoading.then(s => {
-      root.classList.toggle('sky', !!s && !!colour);
+      root.classList.toggle('sky', !!s && !!colour && themeMode !== 'light');
       if (!s) return;
       if (colour) s.tint(colour);
       s.show(!!colour);
@@ -1736,6 +1911,7 @@
     rail.querySelectorAll('[data-win]').forEach((b) => b.addEventListener('click', () => artlabShell.cmd(b.dataset.win)));
   }
 
+  applyTheme(themeMode);
   (async function start() {
     try {
       const me = await get('/api/me'); loggedIn = !!me.logged_in;

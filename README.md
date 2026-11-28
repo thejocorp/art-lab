@@ -22,6 +22,7 @@ games and your other tools, so nothing fights over GPU memory.
 | Live | OBS control over its websocket: scenes, layout of windows and games on the canvas, chat, music, voice effects, calls, stream title and tags |
 | Social | One place for Twitch, YouTube, X and Discord, a post planner, and a reel builder that cuts a moment of a recording into an upright reel with captions |
 | Jobs | A job queue for everything that needs the card, with progress, cancel, retries and outside workers |
+| Home studio | Interactive 3D crystal shelf with smooth particle emblem, size/colour customisation, shelf colour picker and 9-moth 60-30-10 light mode |
 
 Some rooms (Fashion, the game plan) are empty shells for now.
 
@@ -81,3 +82,4 @@ The fonts in `crates/artlab-server/web/fonts` are under the SIL Open Font Licens
 `crates/artlab-server/web/vendor/three` under MIT. The flask models in `crates/artlab-server/web/vessels` were
 made with Meshy and are shared under the same licence as the code. Each model a workflow loads has its own licence; the job
 kinds in `deploy/` name it.
+The nine moth illustrations in `crates/artlab-server/web/moths/` and their palettes come from Moth Council and are under the Apache-2.0 licence.

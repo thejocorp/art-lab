@@ -1,6 +1,7 @@
-// The sky behind every area: a starfield with every star and meteor in one colour, the area's; the haze stays a fixed
-// blue, so the colour changes only the stars.
-// About twice the stars of the original. Still frame when the window is not in front, hidden or asks for less motion.
+// The sky behind every area: the starfield of starfield (starfield), ported, with every star and meteor
+// in one colour, the area's; the haze keeps the cloud's blue (28 Nov: "the coloring should just change the color
+// of the stars").
+// About twice the cloud's stars. Still frame when the window is not in front, hidden or asks for less motion.
 
 const MAX_STARS = 5200, STRIDE = 5, HAZE_GAIN = 10.0;
 
@@ -296,6 +297,11 @@ export function startSky(canvas) {
     lens.s = 0; lens.vs = 0; meteors.length = 0;
     render((performance.now() - startTime) / 1000, 0, false); // a still frame costs nothing after it is drawn
   }
+  canvas.addEventListener('webglcontextlost', e => {
+    e.preventDefault();
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+  });
+  canvas.addEventListener('webglcontextrestored', () => { resize(); refresh(); });
   addEventListener('resize', () => { if (resize()) refresh(); });
   for (const [target, type] of [[document, 'visibilitychange'], [window, 'focus'], [window, 'blur'], [reduce, 'change']]) target.addEventListener(type, refresh);
   resize();

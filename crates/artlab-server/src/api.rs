@@ -64,6 +64,7 @@ type ApiResult = Result<Json<Value>, ApiError>;
 
 pub fn router(state: Shared) -> Router {
     let open = Router::new()
+        .route("/api/health", get(health))
         .route("/api/login", post(login))
         .route("/api/logout", post(logout))
         .route("/api/me", get(me));
@@ -126,7 +127,10 @@ async fn login(
     Json(body): Json<LoginBody>,
 ) -> Result<Response, ApiError> {
     // small slow-down after failures
-    let (fails, last) = *state.login_failures.lock().unwrap();
+    let (fails, last) = *state
+        .login_failures
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     if fails >= 5 && now() - last < 30 {
         return Err(ApiError(
             StatusCode::TOO_MANY_REQUESTS,
@@ -144,7 +148,10 @@ async fn login(
         .await
         .unwrap_or(false);
     if !ok {
-        let mut f = state.login_failures.lock().unwrap();
+        let mut f = state
+            .login_failures
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         f.0 += 1;
         f.1 = now();
         return Err(ApiError(
@@ -152,7 +159,10 @@ async fn login(
             "Wrong password. Check PASSWORD.txt on the server and try again.".into(),
         ));
     }
-    *state.login_failures.lock().unwrap() = (0, 0);
+    *state
+        .login_failures
+        .lock()
+        .unwrap_or_else(|e| e.into_inner()) = (0, 0);
     let (token, id) = auth::new_session_token();
     let ttl = state.cfg.session_days * 86_400;
     state.db.insert_session(&id, now(), now() + ttl).await?;
@@ -187,6 +197,10 @@ async fn me(State(state): State<Shared>, headers: HeaderMap) -> ApiResult {
     Ok(Json(
         json!({"logged_in": logged_in, "open": state.cfg.password_hash.is_empty()}),
     ))
+}
+
+async fn health() -> Json<Value> {
+    Json(json!({"ok": true, "version": env!("CARGO_PKG_VERSION")}))
 }
 
 // ---- status + settings ------------------------------------------------------
@@ -1154,6 +1168,51 @@ async fn get_asset(State(state): State<Shared>, Path(id): Path<String>) -> ApiRe
     })))
 }
 
+fn safe_serve_mime(mime: &str) -> (&str, bool) {
+    let base = mime.split(';').next().unwrap_or("").trim();
+    if [
+        "text/html",
+        "application/xhtml+xml",
+        "image/svg+xml",
+        "text/javascript",
+        "application/javascript",
+        "application/ecmascript",
+        "text/xml",
+        "application/xml",
+    ]
+    .iter()
+    .any(|bad| base.eq_ignore_ascii_case(bad))
+    {
+        ("application/octet-stream", true)
+    } else {
+        (mime, false)
+    }
+}
+
+fn asset_response(bytes: Vec<u8>, raw_mime: &str, fallback: &'static str) -> Response {
+    let (served_mime, attachment) = safe_serve_mime(raw_mime);
+    let mut headers = HeaderMap::new();
+    headers.insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_str(served_mime).unwrap_or(HeaderValue::from_static(fallback)),
+    );
+    headers.insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("private, max-age=31536000, immutable"),
+    );
+    headers.insert(
+        header::CONTENT_SECURITY_POLICY,
+        HeaderValue::from_static("default-src 'none'; sandbox"),
+    );
+    if attachment {
+        headers.insert(
+            header::CONTENT_DISPOSITION,
+            HeaderValue::from_static("attachment"),
+        );
+    }
+    (headers, bytes).into_response()
+}
+
 async fn file(State(state): State<Shared>, Path(id): Path<String>) -> Result<Response, ApiError> {
     let a = state
         .db
@@ -1163,17 +1222,7 @@ async fn file(State(state): State<Shared>, Path(id): Path<String>) -> Result<Res
     let bytes = tokio::fs::read(state.store.full_path(&a))
         .await
         .map_err(|e| ApiError(StatusCode::NOT_FOUND, format!("file missing: {e}")))?;
-    let mut headers = HeaderMap::new();
-    headers.insert(
-        header::CONTENT_TYPE,
-        HeaderValue::from_str(&a.mime)
-            .unwrap_or(HeaderValue::from_static("application/octet-stream")),
-    );
-    headers.insert(
-        header::CACHE_CONTROL,
-        HeaderValue::from_static("private, max-age=31536000, immutable"),
-    );
-    Ok((headers, bytes).into_response())
+    Ok(asset_response(bytes, &a.mime, "application/octet-stream"))
 }
 
 async fn thumb(State(state): State<Shared>, Path(id): Path<String>) -> Result<Response, ApiError> {
@@ -1193,16 +1242,7 @@ async fn thumb(State(state): State<Shared>, Path(id): Path<String>) -> Result<Re
             (full, a.mime.clone())
         }
     };
-    let mut headers = HeaderMap::new();
-    headers.insert(
-        header::CONTENT_TYPE,
-        HeaderValue::from_str(&mime).unwrap_or(HeaderValue::from_static("image/webp")),
-    );
-    headers.insert(
-        header::CACHE_CONTROL,
-        HeaderValue::from_static("private, max-age=31536000, immutable"),
-    );
-    Ok((headers, bytes).into_response())
+    Ok(asset_response(bytes, &mime, "image/webp"))
 }
 
 // ---- events -----------------------------------------------------------------

@@ -1019,3 +1019,111 @@ async fn reels_songs_and_the_image_editor_serve_only_their_own_files() {
         }
     }
 }
+
+#[tokio::test]
+async fn health_security_headers_csrf_guard_and_safe_asset_serving() {
+    let dir = tempfile::tempdir().unwrap();
+    let cfg = Config {
+        listen: "127.0.0.1:0".into(),
+        data_dir: dir.path().join("data"),
+        engine_helper: "none".into(),
+        ..Config::default()
+    };
+    let chat = Arc::new(FakeChat {
+        up: AtomicBool::new(false),
+        stops: AtomicUsize::new(0),
+        starts: AtomicUsize::new(0),
+    });
+    let image = Arc::new(FakeImage {
+        up: AtomicBool::new(false),
+        uploads: Mutex::new(vec![]),
+        graphs: Mutex::new(vec![]),
+        counter: AtomicUsize::new(0),
+    });
+    let state = artlab_server::build_state(cfg, chat, image).await.unwrap();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let base = format!("http://{addr}");
+    tokio::spawn(async move {
+        axum::serve(listener, artlab_server::app(state))
+            .await
+            .unwrap()
+    });
+    let http = reqwest::Client::new();
+
+    // /api/health and security headers
+    let h = http.get(format!("{base}/api/health")).send().await.unwrap();
+    assert_eq!(h.status().as_u16(), 200);
+    assert_eq!(h.headers()["x-content-type-options"], "nosniff");
+    assert_eq!(h.headers()["x-frame-options"], "SAMEORIGIN");
+    assert_eq!(h.headers()["referrer-policy"], "same-origin");
+    let body: Value = h.json().await.unwrap();
+    assert_eq!(body["ok"], json!(true));
+
+    let root = http.get(format!("{base}/")).send().await.unwrap();
+    assert_eq!(root.status().as_u16(), 200);
+    assert_eq!(root.headers()["x-content-type-options"], "nosniff");
+    assert_eq!(root.headers()["x-frame-options"], "SAMEORIGIN");
+    assert_eq!(root.headers()["referrer-policy"], "same-origin");
+
+    // Cross-origin mutation guard
+    let evil = http
+        .post(format!("{base}/api/logout"))
+        .header("Origin", "https://evil.example")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(evil.status().as_u16(), 403);
+
+    let cross = http
+        .post(format!("{base}/api/logout"))
+        .header("Sec-Fetch-Site", "cross-site")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(cross.status().as_u16(), 403);
+
+    let loopback_origin = http
+        .post(format!("{base}/api/logout"))
+        .header("Origin", format!("http://localhost:{}", addr.port()))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(loopback_origin.status().as_u16(), 200);
+
+    let no_origin = http
+        .post(format!("{base}/api/logout"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(no_origin.status().as_u16(), 200);
+
+    // Safe uploaded file serving (SVG / HTML forced to attachment + sandbox CSP)
+    let form = reqwest::multipart::Form::new().part(
+        "file",
+        reqwest::multipart::Part::bytes(
+            b"<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>".to_vec(),
+        )
+        .file_name("evil.svg")
+        .mime_str("image/svg+xml")
+        .unwrap(),
+    );
+    let up = http
+        .post(format!("{base}/api/upload"))
+        .multipart(form)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(up.status().as_u16(), 200);
+    let up_json: Value = up.json().await.unwrap();
+    let id = up_json["added"][0]["id"].as_str().unwrap().to_string();
+
+    let served = http.get(format!("{base}/files/{id}")).send().await.unwrap();
+    assert_eq!(served.status().as_u16(), 200);
+    assert_eq!(served.headers()["content-type"], "application/octet-stream");
+    assert_eq!(served.headers()["content-disposition"], "attachment");
+    assert!(served.headers()["content-security-policy"]
+        .to_str()
+        .unwrap()
+        .contains("sandbox"));
+}
