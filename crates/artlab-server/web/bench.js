@@ -1243,7 +1243,7 @@ export function startVessels(canvas, opts = {}) {
   // each flask's size comes from its slider on the home (app.js keeps them), 1 while the home is not shown
   const sizeOf = key => +(document.getElementById('size-' + key)?.value || 1), ZERO = new THREE.Vector3();
   // one click picks a vessel, a second click opens its area; a drag carries it
-  let selected = '', carried = null;
+  let carried = null, dropOn = '';
   // critically damped spring, exact for any step
   function springTo(p, v, target, w, dt) {
     const ex = Math.exp(-w * dt);
@@ -1371,7 +1371,7 @@ export function startVessels(canvas, opts = {}) {
           c.uniforms.uHover.value[idx] = 0;
         }
         const activeHover = domHover || rayHover;
-        const anyHover = !!activeHover || !!selected;
+        const anyHover = !!activeHover || !!dropOn;
         labActiveVessels.length = 0;
         slotsTop = Infinity;
         const items = [];
@@ -1387,7 +1387,7 @@ export function startVessels(canvas, opts = {}) {
           if (g.parent !== labScene) { labScene.add(g); g.traverse(o => o.layers.enable(1 + sp.tier)); }
           labActiveVessels.push({ area: slot.dataset.area, g });
           const ud = g.userData;
-          const isHov = slot.dataset.area === activeHover || slot.dataset.area === selected;
+          const isHov = slot.dataset.area === activeHover || slot.dataset.area === dropOn;
           const targetH = isHov ? 1 : 0;
           const targetD = anyHover && !isHov ? 1 : 0;
           const ease = reduced ? 1 : 1 - Math.exp(-9 * dt);
@@ -1622,6 +1622,7 @@ export function startVessels(canvas, opts = {}) {
       document.documentElement.classList.add('turning');
       carried.off.copy(carried.from).addScaledVector(carried.right, (e.clientX - carried.x) * carried.perPx).addScaledVector(carried.up, -(e.clientY - carried.y) * carried.perPx);
       carried.ud.touched = performance.now();
+      dropOn = slotAt(e.clientX, e.clientY, carried.area);
       needs = true; tick();
       return;
     }
@@ -1657,8 +1658,10 @@ export function startVessels(canvas, opts = {}) {
     if (carried) {
       const was = carried;
       carried = null;
-      was.ud.touched = performance.now();
+      was.ud.touched = performance.now() - 3001; // let go, it glides straight to its place
       if (was.moved) swallowClick();
+      if (was.moved && dropOn) swapPlaces(was.area, dropOn);
+      dropOn = '';
       return;
     }
     const drag = orbit.drag;
@@ -1670,17 +1673,31 @@ export function startVessels(canvas, opts = {}) {
   document.documentElement.addEventListener('pointerleave', () => { trailLast = null; });
   addEventListener('pointerup', endDrag);
   addEventListener('pointercancel', endDrag);
-  // On the étagère a click picks a vessel and a second click on it opens its area (the link's own click, so a key
-  // works the same); a click beside the vessels lets the pick go. The pointer may be on a vessel its link misses.
+  // A click on a vessel opens its area at once (through its link, so a key works the same; the pointer
+  // may be on a vessel its link misses), and a vessel dropped on another trades places with it, kept for the next visit.
   addEventListener('click', e => {
-    if (calm || !labActiveVessels.length || !e.target.closest?.('.home') || e.target.closest('.sizes')) return;
-    const link = e.target.closest('.slot[data-area]'), area = link?.dataset.area || rayHover;
-    if (area && area === selected) { if (!link) document.querySelector(`.slot[data-area="${area}"]`)?.click(); return; }
-    if (link) e.preventDefault();
-    selected = area || '';
-    needs = true; tick();
+    if (calm || !labActiveVessels.length || !e.target.closest?.('.home') || e.target.closest('.sizes') || e.target.closest('.slot[data-area]')) return;
+    if (rayHover) document.querySelector(`.slot[data-area="${rayHover}"]`)?.click();
   });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && selected) { selected = ''; needs = true; tick(); } });
+  const areaSlots = () => [...document.querySelectorAll('.bench .slot[data-area]')];
+  const slotAt = (x, y, except) => areaSlots().find(s => {
+    const r = s.getBoundingClientRect();
+    return s.dataset.area !== except && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  })?.dataset.area || '';
+  function swapPlaces(a, b) {
+    const slots = areaSlots(), slotA = slots.find(s => s.dataset.area === a), slotB = slots.find(s => s.dataset.area === b);
+    const spotA = SHELF_SLOTS[slots.indexOf(slotA)], spotB = SHELF_SLOTS[slots.indexOf(slotB)];
+    const udA = labActiveVessels.find(v => v.area === a)?.g.userData, udB = labActiveVessels.find(v => v.area === b)?.g.userData;
+    if (!udA || !udB) return;
+    // both start from where they are now and glide to their new places
+    const gap = new THREE.Vector3(spotA.x - spotB.x, UNIT.ys[spotA.tier] - UNIT.ys[spotB.tier], 0);
+    udA.off.add(gap); udB.off.sub(gap);
+    udB.touched = performance.now() - 3001;
+    const mark = document.createComment('');
+    slotA.replaceWith(mark); slotB.replaceWith(slotA); mark.replaceWith(slotB);
+    opts.onReorder?.(areaSlots().map(s => s.dataset.area));
+    needs = true; tick();
+  }
   addEventListener('input', e => { if (e.target.closest?.('.sizes')) { needs = true; tick(); } });
   document.addEventListener('focusin', e => {
     const slot = e.target?.closest?.('.slot[data-area]');
@@ -1696,7 +1713,7 @@ export function startVessels(canvas, opts = {}) {
   return {
     hold(v) { held = !!v; if (!held) size(); tick(); },
     setGame(v) { game = !!v; tick(); },
-    calm(v) { calm = !!v; if (calm) selected = ''; needs = true; tick(); },
+    calm(v) { calm = !!v; needs = true; tick(); },
     // a new liquid colour for one vessel, kept for the next visit; the Art Lab flask's is the colour of its letters
     color(name, hex) {
       VESSELS[name].color = hex;

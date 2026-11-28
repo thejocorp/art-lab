@@ -379,13 +379,15 @@ html.turned .bench .slot .nm { opacity: 0; }
   background: rgba(4, 6, 15, .82); opacity: .62; cursor: grab; touch-action: none; transition: opacity var(--dur) var(--ease); }
 .sizes:hover, .sizes:focus-within, .sizes:has(:popover-open) { opacity: 1; }
 .size-row { display: grid; grid-template-columns: 3.6rem 14px 5.4rem; align-items: center; gap: .55rem; height: 1.4rem; }
-.size-row .lab, .sizes-head .lab { justify-self: end; font-size: .6rem; letter-spacing: .12em; color: var(--mist); }
+.size-row .lab { justify-self: end; font-size: .6rem; letter-spacing: .12em; color: var(--mist); }
 .sizes-head { display: flex; align-items: center; justify-content: space-between; height: 1.4rem; margin: -.1rem -.35rem .15rem 0; user-select: none; }
 .sizes:active:not(:has(.size-row:active, button:active, [popover]:active)) { cursor: grabbing; }
 .size-row, .sizes [popover] { cursor: auto; }
 .sizes input, .sizes button { cursor: pointer; }
 .sizes.min .sizes-head { margin-bottom: -.1rem; gap: 1.2rem; }
 .sizes.min .size-row { display: none; }
+.size-icon { display: grid; padding-left: .15rem; color: var(--mist); transition: color var(--dur) var(--ease); }
+.sizes:hover .size-icon { color: var(--bone); }
 .fold { display: grid; place-items: center; width: 1.4rem; height: 1.4rem; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--mist); }
 .fold:hover, .fold:focus-visible { color: var(--bone); background: rgba(240, 232, 214, .08); }
 .fold::before { content: '\2212'; font-size: .9rem; line-height: 1; }

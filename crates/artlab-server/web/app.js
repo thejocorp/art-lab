@@ -1280,10 +1280,18 @@
     return svg;
   }
 
+  // the areas in the order they were last dropped into on the shelf (bench.js swapPlaces); new areas go at the end
+  const ORDER_KEY = 'artlab.areaOrder';
+  function shelfOrder() {
+    const saved = JSON.parse(localStorage.getItem(ORDER_KEY) || '[]');
+    const place = ([key]) => { const i = saved.indexOf(key); return i < 0 ? saved.length + AREAS.findIndex(a => a[0] === key) : i; };
+    return [...AREAS].sort((a, b) => place(a) - place(b));
+  }
+
   let bench = null;
   function screenHome() {
     if (!bench || !main.contains(bench.box)) {
-      const row = el('nav', { class: 'bench', 'aria-label': 'Areas' }, AREAS.map(([key, name, href, vessel]) =>
+      const row = el('nav', { class: 'bench', 'aria-label': 'Areas' }, shelfOrder().map(([key, name, href, vessel]) =>
         el('a', { class: 'slot', href, 'data-area': key, 'aria-label': name, draggable: 'false' }, [
           el('span', { class: 'cw-vessel', 'data-vessel': vessel, 'aria-hidden': 'true' }),
           el('span', { class: 'nm', text: name })
@@ -1324,14 +1332,18 @@
     const picker = colourPicker((vessel, hex) => lab.color(vessel, hex));
     const state = panelState(), keep = () => localStorage.setItem(PANEL_KEY, JSON.stringify(state));
     const moveTo = (left, top) => { placePanel(panel, { left, top }); state.left = parseFloat(panel.style.left); state.top = parseFloat(panel.style.top); keep(); };
-    const fold = el('button', { type: 'button', class: 'fold', 'aria-label': 'Sliders', 'aria-expanded': String(!state.min), onclick: () => {
+    const fold = el('button', { type: 'button', class: 'fold', 'aria-label': 'Sizes and colours', 'aria-expanded': String(!state.min), onclick: () => {
       if (state.left === undefined) { const r = panel.getBoundingClientRect(); moveTo(r.left, r.top); }
       state.min = !state.min; keep();
       panel.classList.toggle('min', state.min);
       fold.setAttribute('aria-expanded', String(!state.min));
       if (state.min && picker.box.matches(':popover-open')) picker.box.hidePopover();
     } });
-    const head = el('div', { class: 'sizes-head' }, [el('span', { class: 'lab', text: 'Flasks' }), fold]);
+    // An icon instead of a word; three sliders, like the rows it folds away
+    const icon = el('span', { class: 'size-icon', title: 'Sizes and colours', 'aria-hidden': 'true' });
+    icon.innerHTML = '<svg viewBox="0 0 16 16" width="19" height="19" fill="currentColor"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".5"/>'
+      + '<circle cx="5" cy="4" r="1.9"/><circle cx="11" cy="8" r="1.9"/><circle cx="7" cy="12" r="1.9"/></svg>';
+    const head = el('div', { class: 'sizes-head' }, [icon, fold]);
     // dragged by the title or the panel's rim, never by a control in it
     const drag = e => {
       if (e.button !== 0 || (e.target !== panel && !e.target.closest('.sizes-head')) || e.target.closest('button')) return;
@@ -1476,7 +1488,7 @@
     if (lab) { lab.calm(mode === 'room'); lab.hold(!mode); return; }
     if (!mode || labLoading) return;
     labLoading = import('./bench.js').then(m => {
-      lab = m.startVessels(canvas);
+      lab = m.startVessels(canvas, { onReorder: keys => localStorage.setItem(ORDER_KEY, JSON.stringify(keys)) });
       if (!lab) canvas.hidden = true; // no WebGL: the bench still works, without vessels
       else { lab.calm(current.studio !== 'home'); lab.hold(!loggedIn); }
       return m;
